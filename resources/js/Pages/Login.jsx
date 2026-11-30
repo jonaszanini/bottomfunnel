@@ -18,12 +18,9 @@ export default function Login() {
                 className="w-full max-w-sm rounded-xl border border-theme bg-theme-surface p-6 shadow-md"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form
-                        .transform((data) => ({
-                            ...data,
-                            remember: data.remember ? 1 : 0,
-                        }))
-                        .post('/login');
+                    // React useForm().transform() returns undefined, so it cannot be chained.
+                    // Inertia sends JSON, so the boolean remember value passes Laravel's boolean rule.
+                    form.post('/login');
                 }}
             >
                 <div className="flex items-center justify-between">
