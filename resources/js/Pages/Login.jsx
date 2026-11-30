@@ -4,7 +4,7 @@ import ThemeToggle from '../Components/ThemeToggle';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
-    const form = useForm({ username: '', password: '' });
+    const form = useForm({ username: '', password: '', remember: false });
 
     return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-theme-canvas px-4 py-8 text-theme-primary">
@@ -18,7 +18,12 @@ export default function Login() {
                 className="w-full max-w-sm rounded-xl border border-theme bg-theme-surface p-6 shadow-md"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.post('/login');
+                    form
+                        .transform((data) => ({
+                            ...data,
+                            remember: data.remember ? 1 : 0,
+                        }))
+                        .post('/login');
                 }}
             >
                 <div className="flex items-center justify-between">
@@ -73,6 +78,20 @@ export default function Login() {
                     </div>
                 </label>
                 {form.errors.password && <p className="mt-1 text-sm text-[var(--dangerColor)]">{form.errors.password}</p>}
+
+                <div className="mt-4 flex items-center gap-2">
+                    <input
+                        id="remember"
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 rounded border-theme bg-theme-input text-[var(--accentColor)] focus:ring-2 focus:ring-[var(--accentFocusRing)] focus:outline-none cursor-pointer"
+                        checked={form.data.remember}
+                        onChange={(event) => form.setData('remember', event.target.checked)}
+                    />
+                    <label htmlFor="remember" className="text-sm font-medium text-theme-secondary cursor-pointer select-none">
+                        Remember me
+                    </label>
+                </div>
+                {form.errors.remember && <p className="mt-1 text-sm text-[var(--dangerColor)]">{form.errors.remember}</p>}
 
                 <button
                     className="mt-6 w-full rounded-md bg-[var(--accentColor)] px-3 py-2.5 text-sm font-medium text-[var(--accentTextColor)] hover:bg-[var(--accentHoverColor)] active:bg-[var(--accentActiveColor)] transition-colors focus:ring-2 focus:ring-[var(--accentFocusRing)] disabled:opacity-50 cursor-pointer"

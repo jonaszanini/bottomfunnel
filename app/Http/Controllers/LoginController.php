@@ -23,6 +23,7 @@ class LoginController extends Controller
         $data = $request->validate([
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
 
         $user = User::query()->where('username', $data['username'])->first();
@@ -32,7 +33,7 @@ class LoginController extends Controller
             ]);
         }
 
-        Auth::login($user);
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
