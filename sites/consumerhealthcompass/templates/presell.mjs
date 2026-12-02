@@ -38,7 +38,7 @@ export function renderPresellPage({ siteConfig, categories, product }) {
 
     <div class="article-body">
       <div class="product-card__meta" style="margin-bottom: 10px;">
-        <span class="badge badge-category">${escapeHtml(categoryName)}</span>
+        <span class="badge badge-teal">${escapeHtml(categoryName)}</span>
         ${product.is_sample ? '<span class="badge badge-sample">Sample Placeholder</span>' : ''}
       </div>
       <h1>What to Check Before Ordering ${escapeHtml(product.name)}</h1>

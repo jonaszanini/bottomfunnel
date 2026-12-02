@@ -25,22 +25,37 @@ export function renderBofPage({ siteConfig, categories, product }) {
     ${renderTopComplianceBox(siteConfig, product)}
 
     <div class="review-hero">
-      <div class="review-hero__media">
-        <img src="${escapeHtml(product.image.src)}" alt="${escapeHtml(product.image.alt)}" width="${Number(product.image.width) || 320}" height="${Number(product.image.height) || 240}">
-      </div>
-      <div>
-        <div class="product-card__meta" style="margin-bottom: 10px;">
-          <span class="badge badge-category">${escapeHtml(categoryName)}</span>
+      <div class="review-scorecard">
+        <div class="product-card__meta">
+          <span class="badge badge-teal">${escapeHtml(categoryName)}</span>
           ${product.is_sample ? '<span class="badge badge-sample">Sample Placeholder</span>' : ''}
         </div>
-        <h1>${escapeHtml(product.name)}: Where to Buy &amp; Price Breakdown</h1>
+        <div class="review-hero__media">
+          <img src="${escapeHtml(product.image.src)}" alt="${escapeHtml(product.image.alt)}" width="${Number(product.image.width) || 320}" height="${Number(product.image.height) || 240}">
+        </div>
+        <div style="text-align: center;">
+          <span class="badge badge-emerald">${escapeHtml(product.key_facts.refund_window)}</span>
+        </div>
+      </div>
+
+      <div>
+        <p class="eyebrow">Pricing &amp; Policy Verification</p>
+        <h1 style="font-size: 32px; font-weight: 800;">${escapeHtml(product.name)}: Where to Buy &amp; Price Breakdown</h1>
         <p class="review-byline">
           Pricing &amp; Policy Check | Updated: <time datetime="${escapeHtml(product.last_reviewed)}">${escapeHtml(product.last_reviewed)}</time>
         </p>
-        <p>${escapeHtml(product.price_notes.where_to_buy_summary)} Compare the official bottle options, shipping rules, and refund terms below before ordering.</p>
-        <div class="cta-stack">
-          <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check Official Store Price</a>
-          <a class="btn btn-outline" href="/${escapeHtml(product.slug)}/review/">Read Full Editorial Review</a>
+        <p style="color: var(--text-secondary);">${escapeHtml(product.price_notes.where_to_buy_summary)} Compare the official bottle options, shipping rules, and refund terms below before ordering.</p>
+
+        <div class="offer-action-card">
+          <div>
+            <span class="badge badge-emerald">Direct Storefront Routing</span>
+            <p style="font-weight: 800; font-size: 16px; margin: 8px 0 4px;">${escapeHtml(product.price_notes.single_bottle)} to ${escapeHtml(product.price_notes.bundle_6)}</p>
+            <p style="font-size: 12.5px; color: var(--text-subtle); margin: 0;">${escapeHtml(product.price_notes.shipping_summary)}</p>
+          </div>
+          <div class="cta-stack" style="margin-top: 0;">
+            <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check Official Store Price &rarr;</a>
+            <a class="btn btn-outline" href="/${escapeHtml(product.slug)}/review/">Read Full Evaluation</a>
+          </div>
         </div>
       </div>
     </div>
@@ -50,24 +65,24 @@ export function renderBofPage({ siteConfig, categories, product }) {
         <span class="badge badge-neutral">1-Bottle Option</span>
         <h3>30-Day Supply</h3>
         <div class="tier-card__price">${escapeHtml(product.price_notes.single_bottle)}</div>
-        <p>${escapeHtml(product.key_facts.shipping_note)}. Best suited if you want to check individual tolerance before committing to a larger package.</p>
-        <a class="btn btn-outline" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check 1-Bottle Price</a>
+        <p style="font-size: 13.5px; color: var(--text-muted);">${escapeHtml(product.key_facts.shipping_note)}. Best suited if you want to check individual tolerance before committing to a larger package.</p>
+        <a class="btn btn-outline" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener" style="margin-top: auto;">Check 1-Bottle Price</a>
       </div>
 
       <div class="tier-card tier-card--highlight">
-        <span class="badge badge-category">Popular Multi-Pack</span>
+        <span class="badge badge-teal">Popular Multi-Pack</span>
         <h3>90-Day Supply (3 Bottles)</h3>
         <div class="tier-card__price">${escapeHtml(product.price_notes.bundle_3)}</div>
-        <p>${escapeHtml(product.price_notes.shipping_summary)} Lowers the per-day cost compared to buying single bottles one at a time.</p>
-        <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check 3-Bottle Package</a>
+        <p style="font-size: 13.5px; color: var(--text-muted);">${escapeHtml(product.price_notes.shipping_summary)} Lowers the per-day cost compared to buying single bottles one at a time.</p>
+        <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener" style="margin-top: auto;">Check 3-Bottle Package &rarr;</a>
       </div>
 
       <div class="tier-card">
-        <span class="badge badge-neutral">6-Bottle Bundle</span>
+        <span class="badge badge-blue">6-Bottle Bundle</span>
         <h3>180-Day Supply</h3>
         <div class="tier-card__price">${escapeHtml(product.price_notes.bundle_6)}</div>
-        <p>Lowest modeled unit cost per bottle. Recommended only after confirming ingredient fit with your healthcare provider.</p>
-        <a class="btn btn-secondary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check 6-Bottle Package</a>
+        <p style="font-size: 13.5px; color: var(--text-muted);">Lowest modeled unit cost per bottle. Recommended only after confirming ingredient fit with your healthcare provider.</p>
+        <a class="btn btn-secondary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener" style="margin-top: auto;">Check 6-Bottle Package</a>
       </div>
     </div>
 
@@ -119,10 +134,14 @@ export function renderBofPage({ siteConfig, categories, product }) {
       <div class="compliance-box">
         <p><strong>Safety Reminder:</strong> ${escapeHtml(product.compliance_notes.consult_note)}</p>
       </div>
+    </div>
 
-      <div class="cta-stack">
-        <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Proceed to Official Offer Page</a>
-        <a class="btn btn-outline" href="/${escapeHtml(product.slug)}/review/">Back to ${escapeHtml(product.name)} Review</a>
+    <div class="bottom-cta-banner">
+      <h2>Proceed to Official ${escapeHtml(product.name)} Storefront</h2>
+      <p>Review current availability, bottle bundles, and return terms directly on the brand website.</p>
+      <div class="cta-stack" style="justify-content: center;">
+        <a class="btn btn-white btn-lg" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Visit Official Offer Page &rarr;</a>
+        <a class="btn btn-outline" href="/${escapeHtml(product.slug)}/review/" style="background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.45);">Back to Evaluation Report</a>
       </div>
     </div>
   </div>

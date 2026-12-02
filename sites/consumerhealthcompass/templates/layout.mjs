@@ -57,58 +57,64 @@ export function renderLayout({
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <div class="disclosure-strip" role="note" aria-label="Affiliate disclosure">
+  <div class="disclosure-strip" role="note" aria-label="Affiliate and medical disclosure">
     <div class="container disclosure-strip__inner">
-      <span>${escapeHtml(siteConfig.disclosures.topBar)} <a href="/affiliate-disclosure/">How we stay independent</a>.</span>
+      <span><strong>Medical &amp; Affiliate Notice:</strong> Informational content only, not medical advice. ${escapeHtml(siteConfig.disclosures.topBar)}</span>
+      <a href="/affiliate-disclosure/">Advertising &amp; Research Disclosure</a>
     </div>
   </div>
 
   <header class="site-header">
     <div class="container site-header__inner">
       <a class="brand-logo" href="/" aria-label="${escapeHtml(siteConfig.siteName)} home">
-        <svg class="brand-logo__icon" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-          <circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="2"/>
-          <polygon points="14,5 17,14 14,23 11,14" fill="currentColor"/>
-          <circle cx="14" cy="14" r="2" fill="#ffffff"/>
-        </svg>
-        <span class="brand-logo__text">
-          <span class="brand-logo__title">${escapeHtml(siteConfig.siteName)}</span>
-          <span class="brand-logo__sub">Independent Supplement Reviews</span>
-        </span>
+        <div class="brand-logo__mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" stroke-opacity="0.45"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="12" r="1.5" fill="#0F766E" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="brand-logo__text">
+          <span class="brand-logo__title">Consumer Health <span class="brand-logo__accent">Compass</span></span>
+          <span class="brand-logo__sub">Independent Wellness Research</span>
+        </div>
       </a>
 
       <nav class="nav-desktop" aria-label="Primary navigation">
         <a href="/reviews/"${navCurrent('reviews')}>Reviews</a>
         <a href="/categories/"${navCurrent('categories')}>Categories</a>
         <a href="/compare/"${navCurrent('compare')}>Compare</a>
-        <a href="/about/"${navCurrent('about')}>About</a>
+        <a href="/about/"${navCurrent('about')}>Research Standards</a>
       </nav>
 
-      <button
-        type="button"
-        class="nav-toggle"
-        data-nav-toggle
-        aria-expanded="false"
-        aria-controls="mobile-nav"
-        aria-label="Toggle navigation menu"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <line x1="3" y1="6" x2="21" y2="6"/>
-          <line x1="3" y1="12" x2="21" y2="12"/>
-          <line x1="3" y1="18" x2="21" y2="18"/>
-        </svg>
-        <span class="nav-toggle__label">Menu</span>
-      </button>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm header-cta" href="/#featured-picks">See Top Picks &rarr;</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          data-nav-toggle
+          aria-expanded="false"
+          aria-controls="mobile-nav"
+          aria-label="Toggle navigation menu"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
     </div>
 
     <nav id="mobile-nav" class="nav-mobile" aria-label="Mobile navigation" hidden>
       <div class="container nav-mobile__inner">
-        <a href="/reviews/">Reviews</a>
-        <a href="/categories/">Categories</a>
-        <a href="/compare/">Compare</a>
-        <a href="/about/">About</a>
+        <a href="/reviews/">All Product Reviews</a>
+        <a href="/categories/">Health Categories</a>
+        <a href="/compare/">Side-by-Side Comparisons</a>
+        <a href="/about/">Research Standards &amp; Methodology</a>
         <a href="/affiliate-disclosure/">Affiliate Disclosure</a>
-        <a href="/contact/">Contact Editorial Team</a>
+        <a href="/contact/">Contact Editorial Desk</a>
       </div>
     </nav>
   </header>
@@ -119,41 +125,41 @@ export function renderLayout({
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-disclaimers">
-        <div class="footer-disclaimer-card">
-          <h2>Affiliate Disclosure</h2>
-          <p>${escapeHtml(siteConfig.disclosures.affiliateSummary)} Read our full <a href="/affiliate-disclosure/">Affiliate Disclosure</a>.</p>
-        </div>
-        <div class="footer-disclaimer-card">
-          <h2>Medical &amp; FDA Disclaimer</h2>
-          <p>${escapeHtml(siteConfig.disclosures.medicalSummary)} Read our full <a href="/medical-disclaimer/">Medical Disclaimer</a>.</p>
-        </div>
-      </div>
-
       <div class="footer-grid">
-        <div class="footer-col">
-          <strong class="footer-brand">${escapeHtml(siteConfig.siteName)}</strong>
-          <p class="footer-copy">Structured, label-first evaluations of dietary supplements and consumer health products. Published by ${escapeHtml(siteConfig.publisher)}.</p>
-          <p class="footer-copy">Contact: <a href="mailto:${escapeHtml(siteConfig.contactEmail)}">${escapeHtml(siteConfig.contactEmail)}</a></p>
+        <div>
+          <div class="footer-brand-row">
+            <div class="footer-brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.45"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" stroke="none"/>
+              </svg>
+            </div>
+            <strong class="footer-brand">${escapeHtml(siteConfig.siteName)}</strong>
+          </div>
+          <p class="footer-copy">${escapeHtml(siteConfig.tagline)} Published by ${escapeHtml(siteConfig.publisher)}.</p>
+          <p class="footer-copy">Institutional Inquiries: <a href="mailto:${escapeHtml(siteConfig.contactEmail)}">${escapeHtml(siteConfig.contactEmail)}</a></p>
         </div>
+
         <div class="footer-col">
-          <h3>Explore</h3>
-          <ul>
-            <li><a href="/reviews/">All Product Reviews</a></li>
-            <li><a href="/categories/">Health Categories</a></li>
-            <li><a href="/compare/">Side-by-Side Comparisons</a></li>
-            <li><a href="/about/">Methodology &amp; About Us</a></li>
-            <li><a href="/contact/">Contact &amp; Corrections</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h3>Categories</h3>
+          <h3>Research Categories</h3>
           <ul>
             ${footerCategoryLinks}
           </ul>
         </div>
+
         <div class="footer-col">
-          <h3>Policies &amp; Compliance</h3>
+          <h3>Explore</h3>
+          <ul>
+            <li><a href="/reviews/">All Product Reviews</a></li>
+            <li><a href="/categories/">Category Directories</a></li>
+            <li><a href="/compare/">Side-by-Side Comparisons</a></li>
+            <li><a href="/about/">Research Methodology</a></li>
+            <li><a href="/contact/">Contact Editorial Desk</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Standards &amp; Legal</h3>
           <ul>
             <li><a href="/affiliate-disclosure/">Affiliate Disclosure</a></li>
             <li><a href="/medical-disclaimer/">Medical Disclaimer</a></li>
@@ -164,8 +170,20 @@ export function renderLayout({
         </div>
       </div>
 
+      <div class="footer-disclaimers">
+        <div class="footer-disclaimer-card">
+          <h2>Affiliate &amp; Advertising Disclosure</h2>
+          <p>${escapeHtml(siteConfig.disclosures.affiliateSummary)} <a href="/affiliate-disclosure/">Read full disclosure</a>.</p>
+        </div>
+        <div class="footer-disclaimer-card">
+          <h2>Mandatory Medical &amp; FDA Disclaimer</h2>
+          <p>${escapeHtml(siteConfig.disclosures.medicalSummary)} <a href="/medical-disclaimer/">Read medical disclaimer</a>.</p>
+        </div>
+      </div>
+
       <div class="footer-bottom">
-        <p>&copy; 2026 ${escapeHtml(siteConfig.siteName)}. All rights reserved. Informational content only; not medical advice.</p>
+        <p>&copy; 2026 ${escapeHtml(siteConfig.siteName)} (consumerhealthcompass.com). All rights reserved.</p>
+        <p>Independent Wellness Research | US / CA Editions</p>
       </div>
     </div>
   </footer>
@@ -173,7 +191,7 @@ export function renderLayout({
   <div id="cookie-banner" class="cookie-banner" role="region" aria-label="Cookie preferences" hidden>
     <div class="container cookie-banner__inner">
       <p class="cookie-banner__text">
-        We use essential storage to remember your privacy choices and first-party attribution parameters. Optional analytics tags remain off unless you accept. See our <a href="/cookie-policy/">Cookie Policy</a> and <a href="/privacy-policy/">Privacy Policy</a>.
+        We use essential browser storage for privacy choices and first-party attribution parameters. Optional analytics remain off unless you accept. See our <a href="/cookie-policy/">Cookie Policy</a> and <a href="/privacy-policy/">Privacy Policy</a>.
       </p>
       <div class="cookie-banner__actions">
         <button type="button" class="btn btn-outline btn-sm" data-cookie-accept="essential">Essential Only</button>

@@ -60,13 +60,6 @@ export function buildBreadcrumbSchema(siteUrl, items) {
   };
 }
 
-export function renderSampleBannerIfNeeded(product) {
-  if (!product || !product.is_sample) return '';
-  return `<div class="compliance-box" role="note" aria-label="Sample content notice">
-  <p><strong>Sample Placeholder Entry:</strong> ${escapeHtml(product.sample_notice || 'This product entry is a placeholder used for layout and compliance verification.')}</p>
-</div>`;
-}
-
 export function renderTopComplianceBox(siteConfig, product = null, extraLabel = '') {
   const sampleLine =
     product && product.is_sample
@@ -97,29 +90,31 @@ export function renderProductCard(product, categoriesMap) {
     : '';
 
   return `<article class="product-card" data-product-card data-name="${escapeHtml(product.name)}" data-category="${escapeHtml(categoryName)}" data-summary="${escapeHtml(product.short_description)}">
-  <div class="product-card__meta">
-    <span class="badge badge-category">${escapeHtml(categoryName)}</span>
-    ${sampleBadge}
+  <div>
+    <div class="product-card__meta">
+      <span class="badge badge-teal">${escapeHtml(categoryName)}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        ${sampleBadge}
+        <span class="score-pill">${escapeHtml(Number(product.rating.overall).toFixed(1))} / ${escapeHtml(Number(product.rating.max).toFixed(1))}</span>
+      </div>
+    </div>
+    <div class="product-card__img-wrap" style="margin-top: 14px; margin-bottom: 14px;">
+      <img src="${escapeHtml(product.image.src)}" alt="${escapeHtml(product.image.alt)}" width="${Number(product.image.width) || 320}" height="${Number(product.image.height) || 240}" loading="lazy">
+    </div>
+    <h3 class="product-card__title"><a href="/${escapeHtml(product.slug)}/review/">${escapeHtml(product.name)}</a></h3>
+    <p class="product-card__subtitle">${escapeHtml(product.key_facts.format)} | ${escapeHtml(product.key_facts.serving_size)}</p>
+    <p class="product-card__verdict" style="margin-top: 10px;">${escapeHtml(product.one_line_verdict)}</p>
   </div>
-  <div class="product-card__img-wrap">
-    <img src="${escapeHtml(product.image.src)}" alt="${escapeHtml(product.image.alt)}" width="${Number(product.image.width) || 320}" height="${Number(product.image.height) || 240}" loading="lazy">
+  <div>
+    <dl class="product-card__facts" style="margin-bottom: 12px;">
+      <div><dt>Supply</dt><dd>${escapeHtml(product.key_facts.servings_per_container)} days</dd></div>
+      <div><dt>Single Bottle</dt><dd>${escapeHtml(product.price_notes.single_bottle)}</dd></div>
+    </dl>
+    <div class="product-card__actions">
+      <a class="btn btn-primary" href="/${escapeHtml(product.slug)}/review/">See Evaluation Details</a>
+      <a class="btn btn-outline" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">View Official Offer &nearr;</a>
+      ${product.pages?.bof?.enabled ? `<a class="product-card__sublink" href="/${escapeHtml(product.slug)}/best-price/">Where to buy &amp; price breakdown &rarr;</a>` : ''}
+    </div>
   </div>
-  <h3 class="product-card__title"><a href="/${escapeHtml(product.slug)}/review/">${escapeHtml(product.name)}</a></h3>
-  <div class="rating-pill" aria-label="Editorial score ${escapeHtml(product.rating.overall)} out of ${escapeHtml(product.rating.max)}">
-    <strong>${escapeHtml(Number(product.rating.overall).toFixed(1))}</strong>
-    <span>/ ${escapeHtml(Number(product.rating.max).toFixed(1))} Editorial Score</span>
-  </div>
-  <p class="product-card__verdict">${escapeHtml(product.one_line_verdict)}</p>
-  <dl class="product-card__facts">
-    <div><dt>Format</dt><dd>${escapeHtml(product.key_facts.format)}</dd></div>
-    <div><dt>Servings</dt><dd>${escapeHtml(product.key_facts.servings_per_container)} days</dd></div>
-    <div><dt>Single Bottle</dt><dd>${escapeHtml(product.price_notes.single_bottle)}</dd></div>
-    <div><dt>Return Policy</dt><dd>${escapeHtml(product.key_facts.refund_window)}</dd></div>
-  </dl>
-  <div class="product-card__actions">
-    <a class="btn btn-secondary" href="/${escapeHtml(product.slug)}/review/">Read review</a>
-    <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check price</a>
-  </div>
-  ${product.pages?.bof?.enabled ? `<a class="product-card__sublink" href="/${escapeHtml(product.slug)}/best-price/">Where to buy &amp; price breakdown &rarr;</a>` : ''}
 </article>`;
 }

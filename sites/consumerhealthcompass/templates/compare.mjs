@@ -32,7 +32,7 @@ export function renderComparePage({ siteConfig, categories, comparison }) {
 
     <div class="section-header">
       <p class="eyebrow">Side-by-Side Comparison</p>
-      <h1>${escapeHtml(a.name)} vs. ${escapeHtml(b.name)}</h1>
+      <h1 style="font-size: 34px; font-weight: 800;">${escapeHtml(a.name)} vs. ${escapeHtml(b.name)}</h1>
       <p>Compare supplement format, daily serving size, editorial transparency scores, single-bottle pricing, and return policies.</p>
     </div>
 
@@ -41,68 +41,68 @@ export function renderComparePage({ siteConfig, categories, comparison }) {
         <thead>
           <tr>
             <th>Comparison Criterion</th>
-            <th>${escapeHtml(a.name)}</th>
+            <th style="background: var(--brand-teal-light); color: var(--brand-teal);">${escapeHtml(a.name)}</th>
             <th>${escapeHtml(b.name)}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Category</td>
+            <td><strong>Category</strong></td>
             <td>${escapeHtml(catA)}</td>
             <td>${escapeHtml(catB)}</td>
           </tr>
           <tr>
-            <td>Editorial Rubric Score</td>
+            <td><strong>Editorial Rubric Score</strong></td>
             <td><strong>${escapeHtml(Number(a.rating.overall).toFixed(1))} / 5.0</strong></td>
             <td><strong>${escapeHtml(Number(b.rating.overall).toFixed(1))} / 5.0</strong></td>
           </tr>
           <tr>
-            <td>Label Transparency</td>
+            <td><strong>Label Transparency</strong></td>
             <td>${escapeHtml(Number(a.rating.criteria.label_transparency).toFixed(1))} / 5.0</td>
             <td>${escapeHtml(Number(b.rating.criteria.label_transparency).toFixed(1))} / 5.0</td>
           </tr>
           <tr>
-            <td>Format</td>
+            <td><strong>Format</strong></td>
             <td>${escapeHtml(a.key_facts.format)}</td>
             <td>${escapeHtml(b.key_facts.format)}</td>
           </tr>
           <tr>
-            <td>Daily Serving</td>
+            <td><strong>Daily Serving</strong></td>
             <td>${escapeHtml(a.key_facts.serving_size)}</td>
             <td>${escapeHtml(b.key_facts.serving_size)}</td>
           </tr>
           <tr>
-            <td>Single-Bottle Price</td>
+            <td><strong>Single-Bottle Price</strong></td>
             <td>${escapeHtml(a.price_notes.single_bottle)}</td>
             <td>${escapeHtml(b.price_notes.single_bottle)}</td>
           </tr>
           <tr>
-            <td>3-Bottle Bundle</td>
+            <td><strong>3-Bottle Bundle</strong></td>
             <td>${escapeHtml(a.price_notes.bundle_3)}</td>
             <td>${escapeHtml(b.price_notes.bundle_3)}</td>
           </tr>
           <tr>
-            <td>Return Window</td>
+            <td><strong>Return Window</strong></td>
             <td>${escapeHtml(a.key_facts.refund_window)}</td>
             <td>${escapeHtml(b.key_facts.refund_window)}</td>
           </tr>
           <tr>
-            <td>Primary Strength</td>
+            <td><strong>Primary Strength</strong></td>
             <td>${escapeHtml(a.pros[0] || '')}</td>
             <td>${escapeHtml(b.pros[0] || '')}</td>
           </tr>
           <tr>
-            <td>Main Limitation</td>
+            <td><strong>Main Limitation</strong></td>
             <td>${escapeHtml(a.cons[0] || '')}</td>
             <td>${escapeHtml(b.cons[0] || '')}</td>
           </tr>
           <tr>
-            <td>Full Review</td>
+            <td><strong>Full Review</strong></td>
             <td><a href="/${escapeHtml(a.slug)}/review/">Read ${escapeHtml(a.name)} Review</a></td>
             <td><a href="/${escapeHtml(b.slug)}/review/">Read ${escapeHtml(b.name)} Review</a></td>
           </tr>
           <tr>
-            <td>Official Store</td>
+            <td><strong>Official Store</strong></td>
             <td><a class="btn btn-primary btn-sm" href="/go/${escapeHtml(a.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(a.name)} Price</a></td>
             <td><a class="btn btn-secondary btn-sm" href="/go/${escapeHtml(b.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(b.name)} Price</a></td>
           </tr>
@@ -113,13 +113,13 @@ export function renderComparePage({ siteConfig, categories, comparison }) {
     <div class="pros-cons">
       <div class="panel">
         <h2>When ${escapeHtml(a.name)} Fits Better</h2>
-        <p>${escapeHtml(a.editorial.who_is_it_for)}</p>
-        <p><strong>Verdict:</strong> ${escapeHtml(a.one_line_verdict)}</p>
+        <p style="color: var(--text-muted); font-size: 14px;">${escapeHtml(a.editorial.who_is_it_for)}</p>
+        <p style="font-size: 14px;"><strong>Verdict:</strong> ${escapeHtml(a.one_line_verdict)}</p>
       </div>
       <div class="panel">
         <h2>When ${escapeHtml(b.name)} Fits Better</h2>
-        <p>${escapeHtml(b.editorial.who_is_it_for)}</p>
-        <p><strong>Verdict:</strong> ${escapeHtml(b.one_line_verdict)}</p>
+        <p style="color: var(--text-muted); font-size: 14px;">${escapeHtml(b.editorial.who_is_it_for)}</p>
+        <p style="font-size: 14px;"><strong>Verdict:</strong> ${escapeHtml(b.one_line_verdict)}</p>
       </div>
     </div>
   </div>
@@ -149,9 +149,9 @@ export function renderCompareIndexPage({ siteConfig, categories, comparisons }) 
   const cardsHtml = comparisons
     .map(
       (comp) => `<article class="panel">
-  <span class="badge badge-category">Comparison Guide</span>
-  <h2 style="margin-top: 10px;">${escapeHtml(comp.a.name)} vs. ${escapeHtml(comp.b.name)}</h2>
-  <p>Side-by-side look at label transparency (${escapeHtml(comp.a.rating.overall)} vs ${escapeHtml(comp.b.rating.overall)}), serving counts, pricing, and return policies.</p>
+  <span class="badge badge-teal">Comparison Guide</span>
+  <h2 style="margin-top: 12px;">${escapeHtml(comp.a.name)} vs. ${escapeHtml(comp.b.name)}</h2>
+  <p style="color: var(--text-muted); font-size: 14px;">Side-by-side look at label transparency (${escapeHtml(comp.a.rating.overall)} vs ${escapeHtml(comp.b.rating.overall)}), serving counts, pricing, and return policies.</p>
   <div class="cta-stack">
     <a class="btn btn-primary btn-sm" href="/compare/${escapeHtml(comp.slug)}/">Open Comparison</a>
     <a class="btn btn-outline btn-sm" href="/${escapeHtml(comp.a.slug)}/review/">${escapeHtml(comp.a.name)} Review</a>
