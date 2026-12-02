@@ -1,0 +1,43 @@
+{
+  "siteName": "Consumer Health Compass",
+  "siteUrl": "https://consumerhealthcompass.com",
+  "tagline": "Independent, research-informed reviews of everyday health and wellness supplements.",
+  "publisher": "Consumer Health Compass Editorial Group",
+  "contactEmail": "editorial@consumerhealthcompass.com",
+  "editorialLocation": "Toronto, ON, Canada",
+  "lastUpdated": "2026-12-01",
+  "tracking": {
+    "flowhubScriptUrl": "https://bottomfunnel.app/t.js",
+    "defaultTrackKey": "",
+    "googleAdsConversionId": "",
+    "googleAdsConversionLabel": "",
+    "ga4MeasurementId": ""
+  },
+  "disclosures": {
+    "topBar": "Reader-supported publication: When you buy through links on our site, we may earn an affiliate commission at no extra cost to you.",
+    "affiliateSummary": "Consumer Health Compass participates in affiliate marketing programs. If you click an outbound offer link and make a purchase, we may receive a commission from the retailer or affiliate network at no additional cost to you. Compensation never dictates our ingredient evaluations, pros and cons, or editorial ratings.",
+    "medicalSummary": "Content on Consumer Health Compass is for informational and educational purposes only and is not medical advice, diagnosis, or treatment. Always consult a licensed physician or qualified healthcare provider before starting any supplement. Statements about dietary supplements have not been evaluated by the FDA and are not intended to diagnose, treat, cure, or prevent any disease."
+  },
+  "homeFaq": [
+    {
+      "question": "How are products selected and reviewed on Consumer Health Compass?",
+      "answer": "Our editorial team evaluates publicly available supplement labels, ingredient standardization, daily serving cost, shipping terms, and published refund policies. We do not accept payment to alter review scores or hide drawbacks."
+    },
+    {
+      "question": "Do affiliate commissions change your product ratings?",
+      "answer": "No. Affiliate commissions help keep our guides free to read, but editorial scores follow a fixed four-part rubric covering label transparency, ingredient dosing clarity, price value, and return policy terms."
+    },
+    {
+      "question": "Why are sample placeholder products shown right now?",
+      "answer": "During initial launch verification, clearly labeled sample entries (Sample Formula Alpha, Sample Mobility Beta, and Sample Night Rest Gamma) demonstrate the layout, disclosure placement, and comparison structure without inventing clinical claims or fake customer reviews."
+    },
+    {
+      "question": "Should I check these supplement labels with a healthcare provider?",
+      "answer": "Yes. Dietary supplements can interact with prescription medications, allergies, and underlying conditions. Share the exact Supplement Facts panel with your doctor or pharmacist before starting any new routine."
+    },
+    {
+      "question": "How do you verify pricing and money-back guarantee policies?",
+      "answer": "We review the official checkout terms listed by each brand at the time of our last update, noting single-bottle prices, multi-bottle discounts, shipping charges, and return window requirements."
+    }
+  ]
+}

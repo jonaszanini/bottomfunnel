@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Consumer Health Compass Open Graph Card">
+  <rect width="1200" height="630" fill="#f8fafc"/>
+  <rect x="0" y="0" width="1200" height="16" fill="#0f4c5c"/>
+  <rect x="72" y="76" width="1056" height="478" rx="24" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+  <circle cx="164" cy="184" r="44" fill="#0f4c5c"/>
+  <circle cx="164" cy="184" r="28" fill="none" stroke="#ffffff" stroke-width="4"/>
+  <polygon points="164,160 172,184 164,208 156,184" fill="#ffffff"/>
+  <text x="236" y="176" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700" fill="#0f172a">Consumer Health Compass</text>
+  <text x="236" y="216" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#0f766e">Independent, Label-First Supplement Reviews</text>
+  <text x="120" y="330" font-family="Georgia, serif" font-size="48" font-weight="700" fill="#0f172a">Clear Reviews, Ingredient Checks,</text>
+  <text x="120" y="392" font-family="Georgia, serif" font-size="48" font-weight="700" fill="#0f172a">and Transparent Pricing Guides</text>
+  <text x="120" y="476" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#475569">consumerhealthcompass.com | Informational content only, not medical advice</text>
+</svg>

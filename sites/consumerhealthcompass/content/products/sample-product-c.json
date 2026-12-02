@@ -1,0 +1,132 @@
+{
+  "name": "Sample Night Rest Gamma",
+  "slug": "sample-product-c",
+  "is_sample": true,
+  "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
+  "category": "sleep-recovery",
+  "short_description": "Sample evening relaxation and melatonin-free sleep routine formula demonstrating calm editorial evaluation and FAQ markup.",
+  "one_line_verdict": "Well-structured sample evening formula with flexible serving size, though premium pricing places it above basic single-ingredient options.",
+  "featured": true,
+  "image": {
+    "src": "/assets/images/products/sample-product-c.svg",
+    "alt": "Sample Night Rest Gamma supplement bottle illustration (sample placeholder)",
+    "width": 320,
+    "height": 240
+  },
+  "rating": {
+    "overall": 4.4,
+    "max": 5,
+    "criteria": {
+      "label_transparency": 4.6,
+      "ingredient_dosing": 4.4,
+      "price_value": 4.0,
+      "return_policy": 4.6
+    }
+  },
+  "pros": [
+    "Sample melatonin-free formulation avoids next-morning grogginess concerns",
+    "Flexible one-to-two capsule evening serving option",
+    "Complete ingredient disclosure with zero proprietary blends",
+    "90-day sample satisfaction guarantee in modeled checkout terms"
+  ],
+  "cons": [
+    "Higher cost per serving than standalone magnesium or amino acid capsules",
+    "Not intended for daytime use or before operating machinery",
+    "Sample product only; not an active commercial listing"
+  ],
+  "key_facts": {
+    "format": "Vegetable Capsules",
+    "serving_size": "2 capsules 45 minutes before bed",
+    "servings_per_container": 30,
+    "refund_window": "90-day money-back policy (sample)",
+    "shipping_note": "Standard US & Canada shipping"
+  },
+  "ingredients": [
+    {
+      "name": "Sample Magnesium Glycinate",
+      "amount": "200 mg",
+      "notes": "Illustrative chelated mineral form commonly chosen for gentle digestion."
+    },
+    {
+      "name": "Sample Amino Acid L-Theanine",
+      "amount": "200 mg",
+      "notes": "Illustrative calming amino acid listed at a clear single-ingredient dose."
+    },
+    {
+      "name": "Sample Chamomile Extract",
+      "amount": "100 mg",
+      "notes": "Illustrative traditional evening botanical included in sample label."
+    }
+  ],
+  "price_notes": {
+    "currency": "USD",
+    "single_bottle": "$59 per bottle (sample)",
+    "bundle_3": "$49 per bottle (3-pack sample)",
+    "bundle_6": "$39 per bottle (6-pack sample)",
+    "shipping_summary": "Free shipping on 3-bottle and 6-bottle sample orders; $6.95 sample shipping on 1-bottle orders.",
+    "refund_policy_details": "Sample 90-day money-back policy from purchase date when ordered via the official store.",
+    "where_to_buy_summary": "Sold directly through the official product website in this sample configuration."
+  },
+  "affiliate_network": "maxweb",
+  "affiliate_url": "https://example.com/sample-offer-c",
+  "tracking_params": {
+    "flowhub_track_key": "",
+    "flowhub_page_ids": {
+      "review": "",
+      "bof": "",
+      "presell": ""
+    },
+    "click_param": "subid1",
+    "direct_flowhub_outbound": false,
+    "static_params": {
+      "src": "chc"
+    }
+  },
+  "compliance_notes": {
+    "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
+    "consult_note": "Consult a physician before combining calming supplements with sedatives, sleep prescriptions, or other medications."
+  },
+  "last_reviewed": "2026-11-25",
+  "reviewed_by": "Consumer Health Compass Editorial Team",
+  "pages": {
+    "review": {
+      "enabled": true,
+      "noindex": false
+    },
+    "bof": {
+      "enabled": true,
+      "noindex": false
+    },
+    "presell": {
+      "enabled": true,
+      "noindex": true
+    }
+  },
+  "editorial": {
+    "summary": "Sample Night Rest Gamma models a melatonin-free sleep and recovery supplement review with transparent dosing and conservative safety guidance.",
+    "who_is_it_for": "Adults seeking an evening supplement routine without melatonin who want clear ingredient amounts and a longer return window.",
+    "usage_notes": "Take one to two sample capsules with water roughly 45 minutes before bedtime. Do not drive after taking.",
+    "bottom_line": "Strong sample label clarity and a 90-day return window stand out, though price-conscious buyers should compare per-serving costs.",
+    "presell_checklist": [
+      {
+        "heading": "1. Check Melatonin Preferences",
+        "body": "Decide with your doctor whether a melatonin-free amino acid and mineral blend fits your routine."
+      },
+      {
+        "heading": "2. Review Nighttime Medication Overlap",
+        "body": "Confirm there are no interactions with existing prescriptions."
+      },
+      {
+        "heading": "3. Compare 1-Bottle vs. 3-Bottle Totals",
+        "body": "Factor in shipping fees when checking the single-bottle sample tier."
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does Sample Night Rest Gamma contain melatonin?",
+        "answer": "In this sample placeholder entry, the formula is modeled as melatonin-free to show how ingredient alternatives are documented."
+      }
+    ]
+  },
+  "compare_with": []
+}
