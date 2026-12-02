@@ -16,8 +16,10 @@ use App\Http\Controllers\TrackController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\TrackScriptController;
 use App\Http\Controllers\WatchedProductController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::post('/theme', [ThemeController::class, 'update'])->name('theme.update');
 Route::redirect('/welcome', '/')->name('welcome');
@@ -56,12 +58,12 @@ Route::get('/cron/run', function () {
     ]);
 })->name('cron.run');
 
-Route::get('/', function (\Illuminate\Http\Request $request) {
+Route::get('/', function (Request $request) {
     if ($request->user()) {
         return app()->call(DashboardController::class, ['request' => $request]);
     }
 
-    return response()->view('landing');
+    return Inertia::render('Home');
 })->name('dashboard');
 
 Route::middleware('guest')->group(function () {

@@ -91,6 +91,10 @@ class QuotaAndScoringTest extends TestCase
      */
     public function test_quota_budget_85_percent_threshold_throttles_low_priority_products_during_refresh_command(): void
     {
+        // Freeze to month-end so the weekly call slice is large enough to include
+        // every high-priority candidate. Early-month weeksRemaining shrinks take().
+        $this->travelTo(now()->endOfMonth());
+
         $budget = app(QuotaBudget::class);
         $period = $budget->currentPeriod();
         $monthlyCap = (int) config('watching.serpapi_monthly_cap', 230);

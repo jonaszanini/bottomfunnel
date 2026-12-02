@@ -13,6 +13,6 @@ class ExampleTest extends TestCase
     public function test_the_application_returns_a_successful_response(): void
     {
         $this->get('/login')->assertOk();
-        $this->get('/')->assertOk()->assertSee('BottomFunnel');
+        $this->get('/')->assertOk()->assertSee('BottomFunnel')->assertSee('Privacy Policy')->assertSee('Terms of Service');
     }
 }
