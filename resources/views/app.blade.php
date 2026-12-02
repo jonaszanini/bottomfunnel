@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Flow Hub') }}</title>
+    <title>{{ ($page['component'] ?? '') === 'Home' ? 'BottomFunnel' : config('app.name', 'Flow Hub') }}</title>
 
     {{-- Immediate inline FOUC prevention and OS theme auto-detection --}}
     @include('partials.theme-head')
@@ -27,6 +27,21 @@
     @inertiaHead
 </head>
 <body class="antialiased" style="background-color: var(--primaryBackgroundColor); color: var(--primaryTextColor);">
+    @if (($page['component'] ?? '') === 'Home')
+        <noscript>
+            <main>
+                <h1>BottomFunnel</h1>
+                <p>Internal campaign management tool.</p>
+                <h2>What BottomFunnel does</h2>
+                <p>BottomFunnel is an internal tool that Jonas Zanini uses to manage his Google Ads search campaigns and his affiliate product research.</p>
+                <p>It connects to the Google Ads API through Google OAuth to read account data and keyword planning data, such as keyword search volumes, for the accounts he manages.</p>
+                <p>Access is limited to authorized users.</p>
+                <a href="{{ url('/login') }}">Login</a>
+                <a href="{{ url('/privacy-policy') }}">Privacy Policy</a>
+                <a href="{{ url('/terms-of-service') }}">Terms of Service</a>
+            </main>
+        </noscript>
+    @endif
     @inertia
 </body>
 </html>

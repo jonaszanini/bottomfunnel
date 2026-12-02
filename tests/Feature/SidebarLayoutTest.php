@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class SidebarLayoutTest extends TestCase
@@ -35,7 +36,13 @@ class SidebarLayoutTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertOk()->assertSee('<title>BottomFunnel</title>', false)->assertSee('<h1', false)->assertSee('/login')->assertSee('/privacy-policy')->assertSee('/terms-of-service');
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page->component('Home'));
+        $response->assertSee('<title>BottomFunnel</title>', false)
+            ->assertSee('<h1', false)
+            ->assertSee('/login')
+            ->assertSee('/privacy-policy')
+            ->assertSee('/terms-of-service');
     }
 
     public function test_login_page_renders_inertia_root_with_theme_head(): void
