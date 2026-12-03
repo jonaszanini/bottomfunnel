@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="20" onload="alert('xss')">
+  <script type="text/javascript">alert('xss')</script>
+  <foreignObject width="40" height="20">
+    <iframe xmlns="http://www.w3.org/1999/xhtml" src="javascript:alert(1)"></iframe>
+  </foreignObject>
+  <a href="javascript:alert(1)">
+    <text x="2" y="14">x</text>
+  </a>
+  <use href="https://evil.test/payload.svg#icon" xlink:href="https://evil.test/payload.svg#icon"/>
+  <circle cx="10" cy="10" r="5" fill="#ff0000"/>
+</svg>

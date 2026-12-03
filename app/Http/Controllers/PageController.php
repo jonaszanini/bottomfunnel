@@ -12,6 +12,7 @@ use App\Services\Pages\Compiler\PresellCompilerEngine;
 use App\Services\Pages\CookiePopupBackgroundService;
 use App\Services\Pages\HtmlDocument;
 use App\Services\Pages\HtmlRenderer;
+use App\Services\Pages\PresellExportService;
 use App\Services\Pages\VariationGeneratorService;
 use App\Support\OfferUrl;
 use App\Support\Options;
@@ -135,6 +136,8 @@ class PageController extends Controller
             'backgroundMode' => ['nullable', Rule::in(['html', 'screenshot'])],
             'showDiscount' => ['boolean'],
             'showTimer' => ['boolean'],
+            'matchSalesPageButtonStyle' => ['boolean'],
+            'inlineImages' => ['boolean'],
         ]);
 
         if ($data['strategyType'] === 'cookie_popup') {
@@ -358,7 +361,7 @@ class PageController extends Controller
     /**
      * Save the compiled presell page to the database.
      */
-    public function store(Request $request, PresellCompilerEngine $compiler): RedirectResponse
+    public function store(Request $request, PresellCompilerEngine $compiler, PresellExportService $exporter): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -368,9 +371,12 @@ class PageController extends Controller
             'language' => ['nullable', 'string', 'max:10'],
             'variation' => ['nullable', 'array'],
             'html' => ['nullable', 'string'],
+            'page_id' => ['nullable', 'integer', 'exists:pages,id'],
+            'inline_images' => ['boolean'],
         ]);
 
-        // Resolve or associate Track
+        // Resolve or associate Track. pages.track_id is required, so standalone
+        // saves still attach to a track, but we never overwrite by track_id.
         $trackId = $data['track_id'] ?? null;
         if (! $trackId) {
             $firstTrack = Track::query()->first();
@@ -387,23 +393,49 @@ class PageController extends Controller
             $trackId = $firstTrack->id;
         }
 
-        $html = $data['html'] ?? '';
-        if ($html === '' && ! empty($data['variation'])) {
-            $html = $compiler->compile($data['variation']);
-        }
-
-        $page = Page::query()->create([
+        $inlineImages = $request->boolean('inline_images');
+        $attributes = [
             'track_id' => $trackId,
             'campaign_id' => ! empty($data['campaign_id']) ? $data['campaign_id'] : null,
             'name' => $data['name'],
             'page_type' => $data['page_type'] ?? ($data['variation']['strategyType'] ?? 'presell'),
             'language' => $data['language'] ?? ($data['variation']['language'] ?? 'en'),
             'structure_json' => $data['variation'] ?? [],
-            'html' => $html,
             'injected_script' => '',
-        ]);
+        ];
 
-        return redirect()->route('pages.index')->with('success', "Presell page '{$page->name}' saved successfully.");
+        // Overwrite only when the client sends an explicit page_id (editing an
+        // existing saved page). A new name with the same track always creates.
+        $pageId = $data['page_id'] ?? null;
+        if ($pageId) {
+            $page = Page::query()->findOrFail($pageId);
+            $page->fill($attributes);
+            $page->save();
+        } else {
+            $page = Page::query()->create(array_merge($attributes, [
+                'html' => $data['html'] ?? '',
+            ]));
+        }
+
+        $html = $data['html'] ?? '';
+        $assetWarning = null;
+        if (! empty($data['variation']) && ! $inlineImages && $this->variationHasFileAssets($data['variation'])) {
+            $bundle = $exporter->persistForPage($page, $data['variation']);
+            $html = $bundle['html'];
+            $assetWarning = $bundle['warning'] ?? null;
+        } elseif ($html === '' && ! empty($data['variation'])) {
+            $html = $compiler->compile($data['variation']);
+        }
+
+        $page->update(['html' => $html]);
+
+        $verb = $pageId ? 'updated' : 'saved';
+        $redirect = redirect()->route('pages.index')->with('success', "Presell page '{$page->name}' {$verb} successfully.");
+        if (is_string($assetWarning) && $assetWarning !== '') {
+            $redirect->with('warning', $assetWarning);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -435,15 +467,37 @@ class PageController extends Controller
     }
 
     /**
-     * Direct download of compiled standalone index.html without saving.
+     * Direct download of compiled HTML (legacy single file) or a ZIP of index.html + assets/.
      */
-    public function exportDirect(Request $request, PresellCompilerEngine $compiler): HttpResponse
+    public function exportDirect(Request $request, PresellExportService $exporter): HttpResponse
     {
-        $html = $request->input('html');
-        if (empty($html) && $request->has('variation')) {
-            $html = $compiler->compile($request->input('variation'));
+        $inlineImages = $request->boolean('inline_images');
+        $variation = $request->input('variation');
+
+        if (is_array($variation)) {
+            $bundle = $exporter->build($variation, $inlineImages);
+            $filename = $exporter->downloadFilename($variation, $inlineImages);
+
+            $headers = [
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            ];
+            $warning = $bundle['warning'] ?? null;
+            if (is_string($warning) && $warning !== '') {
+                $headers['X-Presell-Warning'] = $warning;
+            }
+
+            if ($inlineImages) {
+                $headers['Content-Type'] = 'text/html; charset=UTF-8';
+
+                return response($bundle['html'], 200, $headers);
+            }
+
+            $headers['Content-Type'] = 'application/zip';
+
+            return response($exporter->zip($bundle['files']), 200, $headers);
         }
 
+        $html = $request->input('html');
         if (empty($html)) {
             $html = '<!DOCTYPE html><html><body>Error generating page</body></html>';
         }
@@ -452,6 +506,14 @@ class PageController extends Controller
             'Content-Type' => 'text/html; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="index.html"',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $variation
+     */
+    private function variationHasFileAssets(array $variation): bool
+    {
+        return trim((string) ($variation['backgroundHtml'] ?? '')) !== '';
     }
 
     /**

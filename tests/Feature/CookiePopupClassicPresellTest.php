@@ -119,6 +119,68 @@ class CookiePopupClassicPresellTest extends TestCase
         $this->assertSame(1, $htmlPageHits);
     }
 
+    public function test_accept_button_copies_yellow_add_to_cart_styles_and_continue_stays_neutral(): void
+    {
+        Http::fake([
+            'herpafend.com/logo.png' => Http::response($this->tinyPng(), 200, [
+                'Content-Type' => 'image/png',
+            ]),
+            'herpafend.com/*' => Http::response($this->vendorSalesHtml(), 200, [
+                'Content-Type' => 'text/html; charset=utf-8',
+            ]),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+            'backgroundMode' => 'html',
+            'matchSalesPageButtonStyle' => true,
+        ]);
+
+        $response->assertOk();
+        $this->assertNull($response->json('warning'));
+        $html = (string) $response->json('variations.0.compiledHtml');
+        $this->assertNotEmpty($response->json('variations.0.ctaButtonStyle'));
+
+        $this->assertSame(1, preg_match('/<a class="[^"]*btn_primary"[^>]*>/', $html, $accept));
+        $this->assertSame(1, preg_match('/<a class="[^"]*btn_secondary"[^>]*>/', $html, $continue));
+
+        $this->assertStringContainsString('#ffd700', $accept[0]);
+        $this->assertStringContainsString('uppercase', $accept[0]);
+        $this->assertStringContainsString('8px', $accept[0]);
+        $this->assertStringContainsString('700', $accept[0]);
+        $this->assertStringContainsString('Arial', $accept[0]);
+        $this->assertStringContainsString('12px 24px', $accept[0]);
+        $this->assertStringContainsString('style=', $accept[0]);
+
+        $this->assertStringNotContainsString('#ffd700', $continue[0]);
+        $this->assertStringNotContainsString('style=', $continue[0]);
+    }
+
+    public function test_missing_cta_keeps_default_accept_style_and_warns(): void
+    {
+        Http::fake([
+            'plain.test/*' => Http::response('<html><body><p>No buttons here</p></body></html>', 200),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Plain',
+            'language' => 'en',
+            'affiliateUrl' => 'https://plain.test/offer',
+            'backgroundSourceUrl' => 'https://plain.test/sales',
+            'backgroundMode' => 'html',
+        ]);
+
+        $response->assertOk();
+        $this->assertStringContainsString('Could not match the sales page button style', (string) $response->json('warning'));
+        $html = (string) $response->json('variations.0.compiledHtml');
+        $this->assertSame(1, preg_match('/<a class="[^"]*btn_primary"[^>]*>/', $html, $accept));
+        $this->assertStringNotContainsString('style=', $accept[0]);
+    }
+
     public function test_cookie_popup_discount_and_timer_toggles_add_promotional_elements(): void
     {
         Http::fake([
@@ -306,13 +368,15 @@ class CookiePopupClassicPresellTest extends TestCase
 <!DOCTYPE html>
 <html>
 <head>
-    <style>body { background: #fff; color: #111; } body{overflow:hidden;font-size:40px} a{display:none} *{visibility:hidden}</style>
+    <style>body { background: #fff; color: #111; } body{overflow:hidden;font-size:40px} a{display:none} *{visibility:hidden} .btn-cart { background: #ffd700; color: #111111; border: none; border-radius: 8px; font-family: Arial, sans-serif; font-weight: 700; text-transform: uppercase; padding: 12px 24px; box-shadow: 0 2px 4px rgba(0,0,0,.2); }</style>
     <script>window.vendorTracker = true;</script>
     <meta http-equiv="refresh" content="0;url=https://evil.example">
 </head>
 <body>
     <form action="/checkout"><input type="text" name="email" value="x"></form>
     <a href="https://vendor-offer.example/buy-now-cta">Buy from vendor</a>
+    <a class="btn-cart" href="/cart">ADD TO CART</a>
+    <a class="btn-cart" href="/cart">ADD TO CART</a>
     <img src="https://herpafend.com/logo.png" alt="Herpafend logo">
     <p style="color:navy">Independent news research</p>
 </body>

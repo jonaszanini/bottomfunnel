@@ -238,6 +238,76 @@ class HtmlSanitizer
     }
 
     /**
+     * Remove script/noscript nodes and on* event attributes from cloned background HTML.
+     */
+    public function stripScriptsAndEventHandlers(string $html): string
+    {
+        $trimmed = trim($html);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        $dom = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$trimmed, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $xpath = new DOMXPath($dom);
+        foreach (['script', 'noscript'] as $tag) {
+            $nodes = $xpath->query('//'.$tag);
+            if (! $nodes) {
+                continue;
+            }
+            $toRemove = [];
+            foreach ($nodes as $node) {
+                $toRemove[] = $node;
+            }
+            foreach ($toRemove as $node) {
+                $node->parentNode?->removeChild($node);
+            }
+        }
+
+        $all = $xpath->query('//*');
+        if ($all) {
+            foreach ($all as $el) {
+                if (! $el instanceof DOMElement) {
+                    continue;
+                }
+                $remove = [];
+                foreach ($el->attributes as $attribute) {
+                    if (str_starts_with(strtolower($attribute->name), 'on')) {
+                        $remove[] = $attribute->name;
+                    }
+                }
+                foreach ($remove as $name) {
+                    $el->removeAttribute($name);
+                }
+            }
+        }
+
+        $output = '';
+        $head = $dom->getElementsByTagName('head')->item(0);
+        if ($head instanceof DOMElement) {
+            foreach ($head->childNodes as $child) {
+                if ($child instanceof DOMElement && strtolower($child->tagName) === 'meta') {
+                    continue;
+                }
+                $output .= $dom->saveHTML($child);
+            }
+        }
+
+        $body = $dom->getElementsByTagName('body')->item(0);
+        if ($body instanceof DOMElement) {
+            foreach ($body->childNodes as $child) {
+                $output .= $dom->saveHTML($child);
+            }
+        }
+
+        return trim($output);
+    }
+
+    /**
      * Check if a URL matches known tracking or competitor pixel endpoints.
      */
     public function isTrackingUrl(string $url): bool

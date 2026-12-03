@@ -23,6 +23,7 @@ const CONTENT_DIR = path.join(SITE_ROOT, 'content');
 const PRODUCTS_DIR = path.join(CONTENT_DIR, 'products');
 const ASSETS_DIR = path.join(SITE_ROOT, 'assets');
 const DIST_DIR = path.join(SITE_ROOT, 'dist');
+const OVERLAYS_DIR = path.join(SITE_ROOT, 'static-overlays');
 
 async function readJson(filePath) {
   const raw = await fs.readFile(filePath, 'utf8');
@@ -254,6 +255,14 @@ async function main() {
   );
   await fs.writeFile(path.join(DIST_DIR, 'robots.txt'), buildRobotsTxt(siteConfig.siteUrl), 'utf8');
   await fs.writeFile(path.join(DIST_DIR, '.htaccess'), buildHtaccess(), 'utf8');
+
+  try {
+    await fs.access(OVERLAYS_DIR);
+    await copyDirectory(OVERLAYS_DIR, DIST_DIR);
+    console.log(`Copied static overlays from ${OVERLAYS_DIR}`);
+  } catch {
+    // No overlays directory is fine.
+  }
 
   console.log(
     `Built Consumer Health Compass static site into ${DIST_DIR} (${products.length} products, ${categories.length} categories, ${sitemapEntries.length} indexed URLs).`
