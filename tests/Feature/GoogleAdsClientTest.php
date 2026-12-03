@@ -64,6 +64,24 @@ class GoogleAdsClientTest extends TestCase
         });
     }
 
+    public function test_authorization_url_requests_adwords_and_datamanager_scopes(): void
+    {
+        config([
+            'flowhub.google_ads.client_id' => 'test-client-id',
+            'flowhub.google_ads.client_secret' => 'test-client-secret',
+            'flowhub.google_ads.redirect' => 'http://localhost/google-ads/callback',
+        ]);
+
+        $url = app(GoogleAdsClient::class)->authorizationUrl('state-token');
+        $query = [];
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $scopes = preg_split('/\s+/', (string) ($query['scope'] ?? '')) ?: [];
+
+        $this->assertContains(GoogleAdsClient::ADWORDS_SCOPE, $scopes);
+        $this->assertContains(GoogleAdsClient::DATA_MANAGER_SCOPE, $scopes);
+        $this->assertContains(GoogleAdsClient::USERINFO_EMAIL_SCOPE, $scopes);
+    }
+
     public function test_client_still_validates_oauth_credentials(): void
     {
         config([

@@ -110,6 +110,7 @@ class GoogleAdsController extends Controller
         $request->session()->put('google_oauth_access', $token['access_token']);
         $request->session()->put('google_oauth_customers', $customers);
         $request->session()->put('google_oauth_email', $email);
+        $request->session()->put('google_oauth_scopes', $token['scopes']);
 
         return redirect()->route('google.index')->with('success', 'Choose the Google Ads account this login can use.');
     }
@@ -143,6 +144,7 @@ class GoogleAdsController extends Controller
             $email = $googleAds->fetchUserEmail($access);
         }
 
+        $scopes = $request->session()->get('google_oauth_scopes');
         $isFirst = GoogleAdsAccount::query()->count() === 0;
         $account = GoogleAdsAccount::query()->updateOrCreate(
             ['customer_id' => $customerId],
@@ -152,6 +154,7 @@ class GoogleAdsController extends Controller
                 'refresh_token' => $refresh,
                 'name' => $name,
                 'status' => 'linked',
+                'oauth_scopes' => is_array($scopes) ? $scopes : null,
             ],
         );
 
@@ -159,7 +162,7 @@ class GoogleAdsController extends Controller
             $account->makeDefault($request->user());
         }
 
-        $request->session()->forget(['google_oauth_refresh', 'google_oauth_access', 'google_oauth_customers', 'google_oauth_email']);
+        $request->session()->forget(['google_oauth_refresh', 'google_oauth_access', 'google_oauth_customers', 'google_oauth_email', 'google_oauth_scopes']);
 
         return redirect()->route('google.index')->with('success', 'Google Ads account linked.');
     }

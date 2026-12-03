@@ -57,3 +57,8 @@ Schedule::command('campaigns:check-bleeders')
 Schedule::command('queue:work', ['--stop-when-empty', '--max-time=50'])
     ->everyMinute()
     ->withoutOverlapping(2);
+
+// 6. BuyGoods → Google Ads click conversion uploads (HTTP cron; no persistent worker)
+Schedule::command('conversions:upload')
+    ->everyMinute()
+    ->withoutOverlapping(5);

@@ -42,6 +42,7 @@ class GoogleAdsAccountEmailTest extends TestCase
                 'access_token' => 'mock-oauth-access-token',
                 'refresh_token' => 'mock-oauth-refresh-token',
                 'expires_in' => 3600,
+                'scope' => 'https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/datamanager https://www.googleapis.com/auth/userinfo.email',
             ], 200),
             'https://googleads.googleapis.com/v22/customers:listAccessibleCustomers' => Http::response([
                 'resourceNames' => ['customers/1234567890'],
@@ -84,11 +85,80 @@ class GoogleAdsAccountEmailTest extends TestCase
         $this->assertEquals('Primary Brand Account', $account->name);
         $this->assertEquals('advertiser@example.com', $account->email);
         $this->assertEquals('linked', $account->status);
+        $this->assertSame([
+            GoogleAdsClient::ADWORDS_SCOPE,
+            GoogleAdsClient::DATA_MANAGER_SCOPE,
+            GoogleAdsClient::USERINFO_EMAIL_SCOPE,
+        ], $account->oauth_scopes);
+        $this->assertTrue($account->hasDataManagerScope());
 
         Http::assertSent(function (Request $request) {
             return $request->url() === 'https://www.googleapis.com/oauth2/v2/userinfo'
                 && $request->hasHeader('Authorization', 'Bearer mock-oauth-access-token');
         });
+    }
+
+    public function test_connect_redirects_to_google_with_adwords_and_datamanager_scopes(): void
+    {
+        $response = $this->actingAs($this->user)->get('/google-ads/connect');
+
+        $response->assertRedirect();
+        $location = $response->headers->get('Location');
+        $this->assertIsString($location);
+        $this->assertStringContainsString('accounts.google.com', $location);
+
+        $query = [];
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $scopes = preg_split('/\s+/', (string) ($query['scope'] ?? '')) ?: [];
+        $this->assertContains(GoogleAdsClient::ADWORDS_SCOPE, $scopes);
+        $this->assertContains(GoogleAdsClient::DATA_MANAGER_SCOPE, $scopes);
+    }
+
+    public function test_linking_an_account_without_datamanager_scope_stores_granted_scopes(): void
+    {
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'mock-oauth-access-token',
+                'refresh_token' => 'mock-oauth-refresh-token',
+                'expires_in' => 3600,
+                'scope' => 'https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/userinfo.email',
+            ], 200),
+            'https://googleads.googleapis.com/v22/customers:listAccessibleCustomers' => Http::response([
+                'resourceNames' => ['customers/1234567890'],
+            ], 200),
+            'https://www.googleapis.com/oauth2/v2/userinfo' => Http::response([
+                'email' => 'advertiser@example.com',
+            ], 200),
+            'https://googleads.googleapis.com/v22/customers/1234567890/googleAds:search' => Http::response([
+                'results' => [
+                    [
+                        'customer' => [
+                            'resourceName' => 'customers/1234567890',
+                            'descriptiveName' => 'Primary Brand Account',
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->withSession(['google_oauth_state' => 'valid-state'])
+            ->get('/google-ads/callback?code=mock-auth-code&state=valid-state')
+            ->assertRedirect('/google-ads');
+
+        $this->actingAs($this->user)
+            ->post('/google-ads/accounts', [
+                'customer_id' => '1234567890',
+            ])
+            ->assertRedirect('/google-ads');
+
+        $account = GoogleAdsAccount::query()->where('customer_id', '1234567890')->first();
+        $this->assertNotNull($account);
+        $this->assertSame([
+            GoogleAdsClient::ADWORDS_SCOPE,
+            GoogleAdsClient::USERINFO_EMAIL_SCOPE,
+        ], $account->oauth_scopes);
+        $this->assertFalse($account->hasDataManagerScope());
     }
 
     public function test_fetch_user_email_sends_authorization_bearer_header_and_returns_email(): void

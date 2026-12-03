@@ -209,6 +209,35 @@ async function main() {
     }
   }
 
+  const herpafendFiles = [
+    path.join(OVERLAYS_GO_DIR, 'herpafend', 'index.html'),
+    path.join(DIST_DIR, 'go', 'herpafend', 'index.html'),
+  ];
+  let herpafendHtml = null;
+  for (const filePath of herpafendFiles) {
+    const relPath = path.relative(SITE_ROOT, filePath).split(path.sep).join('/');
+    if (!(await exists(filePath))) {
+      errors.push(`${relPath}: missing Herpafend page`);
+      continue;
+    }
+    const html = await fs.readFile(filePath, 'utf8');
+    if (herpafendHtml === null) {
+      herpafendHtml = html;
+    } else if (html !== herpafendHtml) {
+      errors.push(`${relPath}: must stay identical to static-overlays/go/herpafend/index.html`);
+    }
+    if (html.includes('AW-8124855766')) {
+      errors.push(`${relPath}: must not use AW-8124855766 (customer id is not the Google tag)`);
+    }
+    const sendToMatch = html.match(/var conversionSendTo = ('[^']+'|null)/);
+    if (!sendToMatch || sendToMatch[1] === 'null') {
+      errors.push(`${relPath}: conversionSendTo must be a non-null conversion label`);
+    }
+    if (!html.includes("var conversionSendTo = 'AW-18535570891/")) {
+      errors.push(`${relPath}: conversionSendTo must use tag AW-18535570891 with a conversion label`);
+    }
+  }
+
   // 9. Sitemap check
   const sitemap = await fs.readFile(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
   if (sitemap.includes('/go/') || sitemap.includes('/presell/')) {

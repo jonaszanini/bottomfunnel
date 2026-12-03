@@ -15,6 +15,12 @@ class GoogleAdsClient
 
     public const IP_EXCLUSION_SAFETY_THRESHOLD = 490;
 
+    public const ADWORDS_SCOPE = 'https://www.googleapis.com/auth/adwords';
+
+    public const DATA_MANAGER_SCOPE = 'https://www.googleapis.com/auth/datamanager';
+
+    public const USERINFO_EMAIL_SCOPE = 'https://www.googleapis.com/auth/userinfo.email';
+
     /**
      * Map of common ISO 2-letter country codes to Google Ads geoTargetConstants IDs.
      */
@@ -59,6 +65,18 @@ class GoogleAdsClient
         'nl' => '1010',
     ];
 
+    /**
+     * @return list<string>
+     */
+    public function requestedOauthScopes(): array
+    {
+        return [
+            self::ADWORDS_SCOPE,
+            self::DATA_MANAGER_SCOPE,
+            self::USERINFO_EMAIL_SCOPE,
+        ];
+    }
+
     public function authorizationUrl(string $state): string
     {
         $this->assertOauthConfigured();
@@ -67,11 +85,7 @@ class GoogleAdsClient
             'client_id' => config('flowhub.google_ads.client_id'),
             'redirect_uri' => config('flowhub.google_ads.redirect'),
             'response_type' => 'code',
-            'scope' => implode(' ', [
-                'https://www.googleapis.com/auth/adwords',
-                'https://www.googleapis.com/auth/datamanager',
-                'https://www.googleapis.com/auth/userinfo.email',
-            ]),
+            'scope' => implode(' ', $this->requestedOauthScopes()),
             'access_type' => 'offline',
             'prompt' => 'consent',
             'state' => $state,
@@ -81,7 +95,7 @@ class GoogleAdsClient
     }
 
     /**
-     * @return array{access_token: string, refresh_token: string, expires_in: int}
+     * @return array{access_token: string, refresh_token: string, expires_in: int, scope: ?string, scopes: list<string>}
      */
     public function exchangeCode(string $code): array
     {
@@ -106,6 +120,7 @@ class GoogleAdsClient
         }
 
         $token = $this->refresh($account->refresh_token);
+        $this->persistGrantedScopes($account, $token['scopes']);
         Cache::put($cacheKey, $token['access_token'], max(60, $token['expires_in'] - 60));
 
         return $token['access_token'];
@@ -1714,7 +1729,7 @@ class GoogleAdsClient
     }
 
     /**
-     * @return array{access_token: string, refresh_token: string, expires_in: int}
+     * @return array{access_token: string, refresh_token: string, expires_in: int, scope: ?string, scopes: list<string>}
      */
     private function refresh(string $refreshToken): array
     {
@@ -1730,7 +1745,7 @@ class GoogleAdsClient
     }
 
     /**
-     * @return array{access_token: string, refresh_token: string, expires_in: int}
+     * @return array{access_token: string, refresh_token: string, expires_in: int, scope: ?string, scopes: list<string>}
      */
     private function tokenPayload(Response $response, bool $requireRefresh): array
     {
@@ -1748,11 +1763,60 @@ class GoogleAdsClient
             throw new GoogleRequestException('Google did not return a refresh token. Remove the app access in the Google Account and link it again.');
         }
 
+        $scope = $response->json('scope');
+        $scopeString = is_string($scope) && $scope !== '' ? $scope : null;
+
         return [
             'access_token' => $access,
             'refresh_token' => is_string($refresh) ? $refresh : '',
             'expires_in' => (int) ($response->json('expires_in') ?: 3600),
+            'scope' => $scopeString,
+            'scopes' => $this->parseOauthScopes($scopeString ?? $scope),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function parseOauthScopes(mixed $raw): array
+    {
+        if (is_array($raw)) {
+            $parts = $raw;
+        } elseif (is_string($raw) && trim($raw) !== '') {
+            $parts = preg_split('/\s+/', trim($raw)) ?: [];
+        } else {
+            return [];
+        }
+
+        $scopes = [];
+        foreach ($parts as $part) {
+            if (! is_scalar($part)) {
+                continue;
+            }
+            $scope = trim((string) $part);
+            if ($scope !== '') {
+                $scopes[] = $scope;
+            }
+        }
+
+        return array_values(array_unique($scopes));
+    }
+
+    /**
+     * @param  list<string>  $scopes
+     */
+    private function persistGrantedScopes(GoogleAdsAccount $account, array $scopes): void
+    {
+        if ($scopes === [] || ! $account->exists) {
+            return;
+        }
+
+        $current = is_array($account->oauth_scopes) ? $account->oauth_scopes : [];
+        if ($current === $scopes) {
+            return;
+        }
+
+        $account->forceFill(['oauth_scopes' => $scopes])->save();
     }
 
     /**

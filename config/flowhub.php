@@ -22,6 +22,30 @@ return [
         'version' => env('GOOGLE_ADS_API_VERSION', 'v26'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | BuyGoods → Google Ads click conversions
+    |--------------------------------------------------------------------------
+    |
+    | New offline click uploads for GCP project 174814965416 must use the
+    | Data Manager API (ingestEvents). Set uploader to google_ads only if
+    | this project already had UploadClickConversions traffic.
+    |
+    */
+    'buygoods' => [
+        'postback_token' => env('BUYGOODS_POSTBACK_TOKEN'),
+    ],
+
+    'conversions' => [
+        'customer_id' => env('GOOGLE_ADS_CONVERSIONS_CUSTOMER_ID', '8124855766'),
+        'conversion_action_id' => env('GOOGLE_ADS_CONVERSIONS_ACTION_ID', '7927525361'),
+        'conversion_action' => env('GOOGLE_ADS_CONVERSIONS_ACTION', 'customers/8124855766/conversionActions/7927525361'),
+        'tag' => env('GOOGLE_ADS_CONVERSIONS_TAG', 'AW-18535570891'),
+        'uploader' => env('GOOGLE_ADS_CONVERSIONS_UPLOADER', 'data_manager'),
+        'timezone' => env('GOOGLE_ADS_CONVERSIONS_TIMEZONE', 'America/Toronto'),
+        'max_attempts' => (int) env('GOOGLE_ADS_CONVERSIONS_MAX_ATTEMPTS', 5),
+    ],
+
     'keyword_volume' => [
         'account_id' => env('KEYWORD_VOLUME_ACCOUNT_ID'),
         'geos' => [
