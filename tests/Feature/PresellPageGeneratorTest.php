@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Track;
 use App\Models\User;
+use App\Services\Pages\VariationGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Tests\TestCase;
 
 class PresellPageGeneratorTest extends TestCase
@@ -38,6 +40,78 @@ class PresellPageGeneratorTest extends TestCase
                 ->has('pages')
                 ->has('tracks')
             );
+    }
+
+    public function test_guest_cannot_generate_variations(): void
+    {
+        $this->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+        ])->assertUnauthorized();
+    }
+
+    public function test_generate_variations_returns_three_herpafend_cookie_popup_pages_with_destination_and_aw_tag(): void
+    {
+        $payload = [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+            'googleGlobalTag' => 'AW-8124855766',
+            'googleActionTag' => null,
+            'seoEnabled' => true,
+        ];
+
+        $response = $this->actingAs($this->user)
+            ->postJson('/pages/generate-variations', $payload);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(3, 'variations');
+
+        $variations = $response->json('variations');
+        $this->assertSame(['v1', 'v2', 'v3'], array_column($variations, 'id'));
+
+        foreach ($variations as $variation) {
+            $html = $variation['compiledHtml'] ?? '';
+            $this->assertNotEmpty($html);
+            $this->assertStringContainsString('https://herpafend.com/news-research?aff_id=157358', $html);
+            $this->assertStringContainsString('AW-8124855766', $html);
+        }
+    }
+
+    public function test_generate_variations_returns_422_when_required_fields_are_missing(): void
+    {
+        $response = $this->actingAs($this->user)
+            ->postJson('/pages/generate-variations', []);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['strategyType', 'productName', 'language', 'affiliateUrl']);
+
+        $this->assertNotEmpty($response->json('message'));
+    }
+
+    public function test_generate_variations_returns_422_with_engine_error_message(): void
+    {
+        $this->mock(VariationGeneratorService::class, function ($mock): void {
+            $mock->shouldReceive('generateVariations')
+                ->once()
+                ->andThrow(new RuntimeException('Blueprint compiler exploded.'));
+        });
+
+        $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+            'seoEnabled' => true,
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Blueprint compiler exploded.');
     }
 
     public function test_generate_variations_returns_three_distinct_versions(): void
