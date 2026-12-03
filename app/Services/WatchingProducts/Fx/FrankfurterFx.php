@@ -4,6 +4,7 @@ namespace App\Services\WatchingProducts\Fx;
 
 use App\Models\FxRate;
 use App\Services\Fx\BankOfCanadaFx;
+use DateTimeInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -191,6 +192,49 @@ class FrankfurterFx
     }
 
     /**
+     * Historical CAD (or other) rate on a conversion date via Frankfurter.
+     */
+    public function rateOnDate(string $from, string $to, DateTimeInterface $date): float
+    {
+        $from = strtoupper(trim($from));
+        $to = strtoupper(trim($to));
+        if ($from === $to) {
+            return 1.0;
+        }
+
+        $dateKey = $date->format('Y-m-d');
+        if ($to === 'CAD') {
+            $stored = FxRate::query()
+                ->where('currency', $from)
+                ->whereDate('rate_date', $dateKey)
+                ->first();
+            if ($stored && (float) $stored->cad_per_unit > 0) {
+                return (float) $stored->cad_per_unit;
+            }
+        }
+
+        $historical = $this->fetchOnDate($from, $to, $dateKey);
+        if ($historical !== null && $historical > 0) {
+            if ($to === 'CAD') {
+                FxRate::query()->updateOrCreate(
+                    [
+                        'rate_date' => $dateKey,
+                        'currency' => $from,
+                    ],
+                    [
+                        'cad_per_unit' => number_format($historical, 8, '.', ''),
+                        'source' => 'frankfurter',
+                    ]
+                );
+            }
+
+            return $historical;
+        }
+
+        return $this->getRate($from, $to);
+    }
+
+    /**
      * Direct call to Frankfurter API.
      */
     public function fetchDirect(string $from, string $to): ?float
@@ -232,6 +276,40 @@ class FrankfurterFx
             Log::warning("FrankfurterFx request failed with status: {$response->status()}");
         } catch (Throwable $e) {
             Log::warning("FrankfurterFx HTTP error: {$e->getMessage()}");
+        }
+
+        return null;
+    }
+
+    public function fetchOnDate(string $from, string $to, string $date): ?float
+    {
+        $from = strtoupper(trim($from));
+        $to = strtoupper(trim($to));
+
+        try {
+            $response = Http::connectTimeout(3)
+                ->timeout(10)
+                ->acceptJson()
+                ->get('https://api.frankfurter.app/'.$date, [
+                    'amount' => 1,
+                    'from' => $from,
+                    'to' => $to,
+                ]);
+
+            if ($response->successful()) {
+                $rates = $response->json('rates');
+                if (is_array($rates) && isset($rates[$to]) && is_numeric($rates[$to])) {
+                    return (float) $rates[$to];
+                }
+            }
+
+            Log::warning("FrankfurterFx dated request failed with status: {$response->status()}", [
+                'date' => $date,
+                'from' => $from,
+                'to' => $to,
+            ]);
+        } catch (Throwable $e) {
+            Log::warning("FrankfurterFx dated HTTP error: {$e->getMessage()}");
         }
 
         return null;

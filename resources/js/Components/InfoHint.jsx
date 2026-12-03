@@ -36,7 +36,7 @@ export default function InfoHint({ label = 'More information', children }) {
         }
 
         const buttonRect = buttonRef.current.getBoundingClientRect();
-        const width = Math.min(256, Math.max(160, window.innerWidth - 24));
+        const width = Math.min(288, Math.max(160, window.innerWidth - 24));
         let left = buttonRect.left;
         const maxLeft = window.innerWidth - 12 - width;
         if (left > maxLeft) {
@@ -85,7 +85,7 @@ export default function InfoHint({ label = 'More information', children }) {
                     id={noteId}
                     role="note"
                     style={noteStyle}
-                    className="fixed z-50 w-64 max-w-[calc(100vw-1.5rem)] rounded-lg border border-theme bg-theme-surface p-3 text-xs leading-relaxed text-theme-secondary shadow-md"
+                    className="fixed z-50 w-72 max-w-[calc(100vw-1.5rem)] max-h-[min(20rem,calc(100vh-1.5rem))] overflow-y-auto rounded-lg border border-theme bg-theme-surface p-3 text-xs leading-relaxed text-theme-secondary shadow-md"
                 >
                     {children}
                 </span>

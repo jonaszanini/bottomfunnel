@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AffiliateConversionController;
 use App\Http\Controllers\AffiliateNetworkAccountController;
+use App\Http\Controllers\BuyGoodsPostbackController;
 use App\Http\Controllers\CopyStudioController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GoogleAdsController;
@@ -30,6 +32,9 @@ Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('privac
 Route::redirect('/privacy', '/privacy-policy');
 
 Route::post('/hooks/{platform}/{secret}', HookController::class)->middleware('throttle:60,1');
+Route::match(['get', 'post'], '/postback/buygoods/{token}', BuyGoodsPostbackController::class)
+    ->middleware('throttle:60,1')
+    ->name('postback.buygoods');
 Route::post('/t/collect', TrackingController::class)->middleware('throttle:120,1');
 Route::get('/t.js', TrackScriptController::class);
 
@@ -78,6 +83,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/tracks/{track}/spend', [TrackController::class, 'spend'])->name('tracks.spend');
     Route::post('/conversions/{conversion}/match', [TrackController::class, 'match'])->name('conversions.match');
     Route::post('/conversions/{conversion}/retry', [TrackController::class, 'retry'])->name('conversions.retry');
+    Route::get('/conversions', [AffiliateConversionController::class, 'index'])->name('affiliate-conversions.index');
+    Route::post('/affiliate-conversions/{affiliateConversion}/retry', [AffiliateConversionController::class, 'retry'])->name('affiliate-conversions.retry');
 
     Route::get('/pages', [PageController::class, 'index'])->name('pages.index');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');

@@ -135,19 +135,90 @@ body.fp_afac08_body{overflow-x:hidden;max-width:100%}
     var conversionSendTo = null;
     var timerKey = "fp_afac08_t_" + window.location.pathname.replace(/[^a-zA-Z0-9]/g, "");
     var totalSeconds = 0;
+    var clickIdStorageKey = "fh_click_ids";
+    var clickIdCookieDays = 90;
 
-    // Forward incoming query params (gclid, wbraid, gbraid, utm_*) to outbound affiliate link
+    function readCookie(name) {
+        var parts = ("; " + document.cookie).split("; " + name + "=");
+        if (parts.length < 2) return "";
+        return decodeURIComponent(parts.pop().split(";").shift() || "");
+    }
+
+    function writeCookie(name, value, days) {
+        var expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
+        var secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = name + "=" + encodeURIComponent(value) + "; expires=" + expires + "; path=/; SameSite=Lax" + secure;
+    }
+
+    function readStoredClickIds() {
+        var raw = "";
+        try { raw = sessionStorage.getItem(clickIdStorageKey) || ""; } catch (e) {}
+        if (!raw) raw = readCookie(clickIdStorageKey);
+        if (!raw) return { gclid: "", gbraid: "", wbraid: "" };
+        try {
+            var parsed = JSON.parse(raw);
+            return {
+                gclid: parsed && parsed.gclid ? String(parsed.gclid) : "",
+                gbraid: parsed && parsed.gbraid ? String(parsed.gbraid) : "",
+                wbraid: parsed && parsed.wbraid ? String(parsed.wbraid) : ""
+            };
+        } catch (e) {
+            return { gclid: "", gbraid: "", wbraid: "" };
+        }
+    }
+
+    function writeStoredClickIds(ids) {
+        var payload = JSON.stringify({
+            gclid: ids.gclid || "",
+            gbraid: ids.gbraid || "",
+            wbraid: ids.wbraid || ""
+        });
+        try { sessionStorage.setItem(clickIdStorageKey, payload); } catch (e) {}
+        try { writeCookie(clickIdStorageKey, payload, clickIdCookieDays); } catch (e) {}
+    }
+
+    function persistClickIds() {
+        var params = new URLSearchParams(window.location.search);
+        var stored = readStoredClickIds();
+        var ids = {
+            gclid: params.get("gclid") || stored.gclid || "",
+            gbraid: params.get("gbraid") || stored.gbraid || "",
+            wbraid: params.get("wbraid") || stored.wbraid || ""
+        };
+        if (ids.gclid || ids.gbraid || ids.wbraid) {
+            writeStoredClickIds(ids);
+        }
+        return ids;
+    }
+
+    persistClickIds();
+
+    function applyBuyGoodsSubids(url, ids) {
+        if (ids.gclid) {
+            url.searchParams.set("subid", ids.gclid);
+        }
+        if (ids.gbraid) {
+            url.searchParams.set("subid2", "gbraid:" + ids.gbraid);
+        } else if (ids.wbraid) {
+            url.searchParams.set("subid2", "wbraid:" + ids.wbraid);
+        }
+        return url;
+    }
+
+    // Persist gclid/gbraid/wbraid across internal navigation, then map onto BuyGoods subid/subid2.
     function getAttributedUrl(base) {
         if (!base || base === "#" || base.indexOf("http") !== 0) return base;
         try {
             var url = new URL(base);
             var currentParams = new URLSearchParams(window.location.search);
-            var forwardKeys = ["gclid", "wbraid", "gbraid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "tid", "subid", "sid", "subid1"];
+            var ids = persistClickIds();
+            var forwardKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "tid", "sid", "subid1"];
             forwardKeys.forEach(function(k) {
                 if (currentParams.has(k)) {
                     url.searchParams.set(k, currentParams.get(k));
                 }
             });
+            applyBuyGoodsSubids(url, ids);
             return url.toString();
         } catch(e) {
             return base;
@@ -220,6 +291,10 @@ body.fp_afac08_body{overflow-x:hidden;max-width:100%}
     document.addEventListener("DOMContentLoaded", function() {
         var outboundEls = document.querySelectorAll("[data-outbound]");
         outboundEls.forEach(function(el) {
+            var href = el.getAttribute("href");
+            if (href) {
+                el.setAttribute("href", getAttributedUrl(href));
+            }
             el.addEventListener("click", function(e) {
                 e.preventDefault();
                 var countryCode = el.getAttribute("data-country");
