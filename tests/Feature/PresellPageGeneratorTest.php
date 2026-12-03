@@ -6,6 +6,7 @@ use App\Models\Track;
 use App\Models\User;
 use App\Services\Pages\VariationGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use Tests\TestCase;
@@ -22,6 +23,10 @@ class PresellPageGeneratorTest extends TestCase
 
         $this->user = User::factory()->create([
             'username' => 'owner',
+        ]);
+
+        Http::fake([
+            '*' => Http::response('<!DOCTYPE html><html><body><p>Stub sales page</p></body></html>', 200),
         ]);
     }
 
@@ -168,7 +173,8 @@ class PresellPageGeneratorTest extends TestCase
 
         $response->assertOk();
         $variations = $response->json('variations');
-        $this->assertStringContainsString('Desconto', $variations[0]['compiledHtml']);
+        $this->assertStringContainsString('cookies', $variations[0]['compiledHtml']);
+        $this->assertStringContainsString('Aceitar', $variations[0]['compiledHtml']);
         $this->assertStringContainsString('Fimavyn Gotas', $variations[0]['compiledHtml']);
         $this->assertStringContainsString('cookie_modal', $variations[0]['compiledHtml']);
     }

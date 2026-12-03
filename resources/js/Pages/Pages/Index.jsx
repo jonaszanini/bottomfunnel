@@ -53,7 +53,7 @@ async function parseJsonResponse(response) {
     }
 }
 
-export default function Index({ pages = [], tracks = [], google_ads_accounts = [], strategies = [], pageTypes = {}, languages = {} }) {
+export default function Index({ pages = [], tracks = [], google_ads_accounts = [], strategies = [], pageTypes = {}, languages = {}, cookiePopupScreenshotAvailable = false }) {
     // Parse URL query parameters if navigated from Watching Products or direct link
     const [prefillCloner, setPrefillCloner] = useState(null);
 
@@ -121,6 +121,10 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
         googleActionTag: '',
         trackingCode: '',
         seoEnabled: true,
+        backgroundSourceUrl: '',
+        backgroundMode: 'html',
+        showDiscount: false,
+        showTimer: false,
     });
 
     // Step 3 & 4 State: Generated Variations
@@ -130,6 +134,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
     const [isCompiling, setIsCompiling] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [generateError, setGenerateError] = useState('');
+    const [generationWarning, setGenerationWarning] = useState('');
 
     // Handle Config Updates
     function handleConfigChange(key, value) {
@@ -140,6 +145,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
     async function handleGenerateVariations() {
         setIsGenerating(true);
         setGenerateError('');
+        setGenerationWarning('');
 
         try {
             const response = await fetch('/pages/generate-variations', {
@@ -159,6 +165,10 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                     googleActionTag: config.googleActionTag,
                     trackingCode: config.trackingCode,
                     seoEnabled: config.seoEnabled,
+                    backgroundSourceUrl: config.backgroundSourceUrl,
+                    backgroundMode: config.backgroundMode,
+                    showDiscount: Boolean(config.showDiscount),
+                    showTimer: Boolean(config.showTimer),
                 }),
             });
 
@@ -208,6 +218,9 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
             if (data.variations && data.variations.length > 0) {
                 setVariations(data.variations);
                 setSelectedVariationId(data.variations[0].id);
+                if (typeof data.warning === 'string' && data.warning.trim() !== '') {
+                    setGenerationWarning(data.warning.trim());
+                }
                 setCurrentStep(3); // Advance to Variations Matrix
             } else {
                 throw new Error('No variations were returned by the generator engine.');
@@ -458,6 +471,8 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                                 onGenerate={handleGenerateVariations}
                                 isGenerating={isGenerating}
                                 error={generateError}
+                                strategyType={selectedStrategy}
+                                screenshotAvailable={cookiePopupScreenshotAvailable}
                             />
                         )}
 
@@ -475,6 +490,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                                     setCurrentStep(5);
                                 }}
                                 onBack={() => setCurrentStep(2)}
+                                warning={generationWarning}
                             />
                         )}
 

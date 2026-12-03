@@ -18,6 +18,7 @@ use App\Services\Pages\OpenAiPageGenerator;
 use App\Services\Pages\VariationGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
@@ -131,6 +132,9 @@ class QueuedHeavyOperationsTest extends TestCase
     public function test_generate_variations_controller_runs_synchronously_without_queueing(): void
     {
         Queue::fake();
+        Http::fake([
+            '*' => Http::response('<!DOCTYPE html><html><body><p>Stub sales page</p></body></html>', 200),
+        ]);
 
         $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
             'strategyType' => 'cookie_popup',

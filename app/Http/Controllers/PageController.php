@@ -9,9 +9,11 @@ use App\Models\Page;
 use App\Models\Track;
 use App\Services\Pages\Cloner\PageCrawlerService;
 use App\Services\Pages\Compiler\PresellCompilerEngine;
+use App\Services\Pages\CookiePopupBackgroundService;
 use App\Services\Pages\HtmlDocument;
 use App\Services\Pages\HtmlRenderer;
 use App\Services\Pages\VariationGeneratorService;
+use App\Support\OfferUrl;
 use App\Support\Options;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,9 +39,9 @@ class PageController extends Controller
                 'id' => 'cookie_popup',
                 'name' => 'Custom Popup Pages',
                 'badge' => 'High Intent',
-                'subtitle' => 'Cookie Consent & Immediate Discount',
-                'description' => 'Lightweight landing pages with an interactive overlay simulating compliance consent or a VIP discount pass before routing to the offer.',
-                'features' => ['GDPR / Privacy look', 'High compliance pass-rate', 'Instant coupon trigger'],
+                'subtitle' => 'Classic Cookie Consent Overlay',
+                'description' => 'Cloned sales page shown blurred behind a cookie consent popup. Every click continues to the affiliate URL.',
+                'features' => ['Blurred cloned background', 'Neutral cookie consent', 'Optional discount & timer'],
             ],
             [
                 'id' => 'country_select',
@@ -108,6 +110,7 @@ class PageController extends Controller
                 ->get(['id', 'name', 'customer_id', 'is_default']),
             ...Options::forForms(),
             'strategies' => $strategies,
+            'cookiePopupScreenshotAvailable' => app(CookiePopupBackgroundService::class)->isScreenshotAvailable(),
         ]);
     }
 
@@ -117,7 +120,7 @@ class PageController extends Controller
      * Runs inline because VariationGeneratorService is deterministic and local.
      * Heavy OpenAI, vision, scrape, and clone jobs remain queued.
      */
-    public function generateVariations(Request $request, VariationGeneratorService $generator): JsonResponse
+    public function generateVariations(Request $request, VariationGeneratorService $generator, PageCrawlerService $crawler): JsonResponse
     {
         $data = $request->validate([
             'strategyType' => ['required', Rule::in(['cookie_popup', 'country_select', 'flash_sale', 'ai_express'])],
@@ -128,7 +131,25 @@ class PageController extends Controller
             'googleGlobalTag' => ['nullable', 'string', 'max:10000'],
             'googleActionTag' => ['nullable', 'string', 'max:10000'],
             'seoEnabled' => ['boolean'],
+            'backgroundSourceUrl' => ['nullable', 'url', 'max:2048'],
+            'backgroundMode' => ['nullable', Rule::in(['html', 'screenshot'])],
+            'showDiscount' => ['boolean'],
+            'showTimer' => ['boolean'],
         ]);
+
+        if ($data['strategyType'] === 'cookie_popup') {
+            if (empty($data['backgroundSourceUrl'])) {
+                $data['backgroundSourceUrl'] = OfferUrl::stripAffiliateTracking($data['affiliateUrl']);
+            }
+
+            try {
+                $crawler->validateUrlSecurity($data['backgroundSourceUrl']);
+            } catch (Throwable $e) {
+                throw ValidationException::withMessages([
+                    'backgroundSourceUrl' => $e->getMessage(),
+                ]);
+            }
+        }
 
         try {
             $variations = $generator->generateVariations($data);
@@ -148,9 +169,12 @@ class PageController extends Controller
             ], 422);
         }
 
+        $warning = $variations[0]['backgroundWarning'] ?? null;
+
         return response()->json([
             'success' => true,
             'variations' => $variations,
+            'warning' => $warning,
         ]);
     }
 

@@ -243,7 +243,7 @@ class PageCrawlerService
      *     stats: array<string, mixed>
      * }
      */
-    public function crawl(string $url, bool $forceBrowser = false, int $timeoutSeconds = 20, ?string $userAgent = null): array
+    public function crawl(string $url, bool $forceBrowser = false, int $timeoutSeconds = 20, ?string $userAgent = null, bool $allowBrowserFallback = true): array
     {
         $url = $this->validateUrlSecurity($url);
 
@@ -261,7 +261,7 @@ class PageCrawlerService
                     $html = $httpResult['html'];
                     $finalUrl = $httpResult['finalUrl'];
 
-                    if ($this->isDynamicSpaOrEmpty($html) && ! app()->runningUnitTests()) {
+                    if ($allowBrowserFallback && $this->isDynamicSpaOrEmpty($html) && ! app()->runningUnitTests()) {
                         // Page is dynamic SPA or requires JS rendering; trigger headless browser
                         $browserResult = $this->fetchViaBrowser($url, $timeoutSeconds);
                         $html = $browserResult['html'];
@@ -269,7 +269,7 @@ class PageCrawlerService
                         $renderedVia = $browserResult['renderedVia'] ?: 'browser';
                     }
                 } catch (Throwable $e) {
-                    if (str_contains($e->getMessage(), '404') || str_contains($e->getMessage(), '410') || app()->runningUnitTests()) {
+                    if (! $allowBrowserFallback || str_contains($e->getMessage(), '404') || str_contains($e->getMessage(), '410') || app()->runningUnitTests()) {
                         throw $e;
                     }
 
@@ -343,10 +343,6 @@ class PageCrawlerService
                 ->withOptions([
                     'verify' => false,
                     'allow_redirects' => false,
-                    'curl' => [
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => 0,
-                    ],
                 ])
                 ->withHeaders($headers)
                 ->connectTimeout(min($timeoutSeconds, 5))

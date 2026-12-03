@@ -207,7 +207,7 @@ export default function FinalExporter({
                                         ? 'bg-theme-surface text-theme-primary shadow-xs'
                                         : 'text-theme-muted hover:text-theme-secondary'
                                 }`}
-                                title="Mobile 375px viewport"
+                                title="Mobile 390px viewport"
                             >
                                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
@@ -258,7 +258,7 @@ export default function FinalExporter({
                         </div>
                     ) : (
                         /* Mobile Viewport Simulation Frame */
-                        <div className="w-[375px] h-[667px] rounded-[36px] border-[10px] border-stone-800 bg-white shadow-2xl overflow-hidden flex flex-col relative">
+                        <div className="w-[390px] max-w-full h-[667px] rounded-[36px] border-[10px] border-stone-800 bg-white shadow-2xl overflow-hidden flex flex-col relative">
                             {/* Phone Speaker Notch */}
                             <div className="w-32 h-4 bg-stone-800 self-center rounded-b-xl z-10 flex items-center justify-center">
                                 <div className="w-10 h-1 bg-stone-600 rounded-full" />

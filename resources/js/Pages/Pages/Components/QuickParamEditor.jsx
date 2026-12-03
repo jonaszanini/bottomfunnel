@@ -136,7 +136,7 @@ export default function QuickParamEditor({
                                 <input
                                     type="text"
                                     className={control}
-                                    value={params.discountPercentage || '50% OFF'}
+                                    value={params.discountPercentage || ''}
                                     onChange={(e) => handleParamChange('discountPercentage', e.target.value)}
                                     placeholder="50% OFF"
                                 />
@@ -151,8 +151,8 @@ export default function QuickParamEditor({
                                     min="1"
                                     max="120"
                                     className={control}
-                                    value={params.timerMinutes || 11}
-                                    onChange={(e) => handleParamChange('timerMinutes', Math.max(1, parseInt(e.target.value, 10) || 1))}
+                                    value={params.timerMinutes ?? ''}
+                                    onChange={(e) => handleParamChange('timerMinutes', Math.max(0, parseInt(e.target.value, 10) || 0))}
                                 />
                                 <span className="text-[11px] text-theme-muted mt-0.5 block">
                                     Duration of countdown in MM:SS.

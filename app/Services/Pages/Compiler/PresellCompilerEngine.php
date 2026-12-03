@@ -58,10 +58,27 @@ class PresellCompilerEngine
         $headline = CopyGuard::clean((string) ($params['headline'] ?? $productName));
         $subheadline = CopyGuard::clean((string) ($params['subheadline'] ?? ''));
         $ctaText = CopyGuard::clean((string) ($params['ctaText'] ?? 'Claim Offer Now'));
-        $discountPercentage = CopyGuard::clean((string) ($params['discountPercentage'] ?? '50% OFF'));
-        $timerMinutes = max(1, (int) ($params['timerMinutes'] ?? 11));
+        $secondaryCtaText = CopyGuard::clean((string) ($params['secondaryCtaText'] ?? 'Continue'));
+        $popupPosition = (string) ($params['popupPosition'] ?? 'center');
+        $showDiscount = (bool) ($params['showDiscount'] ?? false);
+        $showTimer = (bool) ($params['showTimer'] ?? false);
+        $rawDiscount = (string) ($params['discountPercentage'] ?? '');
+        if ($strategyType === 'cookie_popup' && ! $showDiscount && $rawDiscount === '') {
+            $discountPercentage = '';
+        } else {
+            $discountPercentage = CopyGuard::clean($rawDiscount !== '' ? $rawDiscount : '50% OFF');
+            if ($discountPercentage !== '') {
+                $showDiscount = true;
+            }
+        }
+        if ($strategyType === 'cookie_popup' && ! $showTimer) {
+            $timerMinutes = max(0, (int) ($params['timerMinutes'] ?? 0));
+        } else {
+            $timerMinutes = max(1, (int) ($params['timerMinutes'] ?? 11));
+        }
         $features = $params['features'] ?? [];
         $socialProof = CopyGuard::clean((string) ($params['socialProof'] ?? ''));
+        $backgroundHtml = (string) ($variation['backgroundHtml'] ?? '');
 
         // SEO metadata
         $seo = $variation['seoMeta'] ?? [];
@@ -82,7 +99,9 @@ class PresellCompilerEngine
             $discountPercentage,
             $features,
             $socialProof,
-            $timerMinutes
+            $timerMinutes,
+            $affiliateUrl,
+            $backgroundHtml
         );
 
         // Build Modals and Overlays (Cookie Consent, Exit Intent, Discount Banner)
@@ -94,14 +113,23 @@ class PresellCompilerEngine
             $language,
             $ctaText,
             $discountPercentage,
-            $timerMinutes
+            $timerMinutes,
+            $headline,
+            $subheadline,
+            $secondaryCtaText,
+            $popupPosition,
+            $showDiscount,
+            $showTimer,
+            $affiliateUrl
         );
 
         // Build Inline CSS
         $css = $this->buildInlineCss($p, $primaryColor, $accentColor, $bgColor, $surfaceColor, $textColor, $mutedColor, $fontStack, $radius);
 
+        $conversionSendTo = $this->extractGoogleSendTo($googleActionTag);
+
         // Build Client Vanilla JavaScript (Countdown, Outbound Attribution, Exit Intent, Modal Handling)
-        $js = $this->buildVanillaJs($p, $affiliateUrl, $timerMinutes, $behaviorType, $strategyType);
+        $js = $this->buildVanillaJs($p, $affiliateUrl, $timerMinutes, $behaviorType, $strategyType, $conversionSendTo);
 
         // Build SEO Tags if enabled
         $seoTags = '';
@@ -148,11 +176,11 @@ HTML;
         }
 
         if ($googleGlobalTag !== '') {
-            $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$googleGlobalTag;
+            $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$this->embedHeadSnippet($googleGlobalTag);
         }
 
-        if ($googleActionTag !== '') {
-            $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$googleActionTag;
+        if ($googleActionTag !== '' && $conversionSendTo === '') {
+            $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$this->embedHeadSnippet($googleActionTag);
         }
 
         // Flow Hub first-party TrackScript is appended after sanitization so it remains intact
@@ -207,14 +235,16 @@ HTML;
         string $discount,
         array $features,
         string $socialProof,
-        int $timerMinutes
+        int $timerMinutes,
+        string $affiliateUrl = '#',
+        string $backgroundHtml = ''
     ): string {
         switch ($strategy) {
             case 'country_select':
                 return $this->renderCountrySelectBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $lang);
 
             case 'cookie_popup':
-                return $this->renderCookiePopupBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof);
+                return $this->renderCookiePopupBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof, $affiliateUrl, $backgroundHtml);
 
             case 'ai_express':
                 return $this->renderAiExpressBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof, $timerMinutes);
@@ -409,8 +439,17 @@ HTML;
         string $ctaText,
         string $discount,
         array $features,
-        string $socialProof
+        string $socialProof,
+        string $affiliateUrl = '#',
+        string $backgroundHtml = ''
     ): string {
+        $safeAffiliate = e($affiliateUrl);
+        $clickLayer = '<a class="'.$p.'click_layer" href="'.$safeAffiliate.'" data-outbound="1" aria-label="Continue"></a>';
+
+        if (trim($backgroundHtml) !== '') {
+            return $clickLayer.$this->wrapBlurredBackground($p, $backgroundHtml, true);
+        }
+
         $featureList = '';
         if (empty($features)) {
             $features = [
@@ -423,33 +462,132 @@ HTML;
             $featureList .= '<li class="'.$p.'feature_item">✓ '.e($f).'</li>';
         }
 
-        return <<<HTML
+        $safeProduct = e($productName);
+        $safeHeadline = $headline;
+        $safeSub = $subheadline;
+        $safeCta = $ctaText;
+
+        $fallback = <<<HTML
 <main class="{$p}main_wrap">
     <div class="{$p}container">
         <header class="{$p}header">
             <span class="{$p}pill_category">OFFICIAL PORTAL ACCESS</span>
-            <h1 class="{$p}main_headline">{$headline}</h1>
-            <p class="{$p}sub_headline">{$subheadline}</p>
+            <h1 class="{$p}main_headline">{$safeHeadline}</h1>
+            <p class="{$p}sub_headline">{$safeSub}</p>
         </header>
 
         <section class="{$p}card">
             <div class="{$p}preview_content">
-                <h2>Product Overview & Specifications</h2>
+                <h2>Product Overview &amp; Specifications</h2>
                 <p>
-                    {$productName} is distributed strictly through authorized distribution networks to prevent counterfeiting and ensure customer safety. Complete verified details below:
+                    {$safeProduct} is distributed strictly through authorized distribution networks to prevent counterfeiting and ensure customer safety. Complete verified details below:
                 </p>
                 <ul class="{$p}feature_list">
                     {$featureList}
                 </ul>
             </div>
             <div class="{$p}action_center">
-                <button type="button" class="{$p}btn {$p}btn_primary" data-outbound="1">
-                    {$ctaText} &rarr;
-                </button>
+                <a class="{$p}btn {$p}btn_primary" href="{$safeAffiliate}" data-outbound="1">
+                    {$safeCta} &rarr;
+                </a>
             </div>
         </section>
     </div>
 </main>
+HTML;
+
+        return $clickLayer.$this->wrapBlurredBackground($p, $fallback, false);
+    }
+
+    protected function embedHeadSnippet(string $snippet): string
+    {
+        $snippet = trim($snippet);
+        if ($snippet === '') {
+            return '';
+        }
+
+        if (str_contains($snippet, '<')) {
+            return $snippet;
+        }
+
+        if ($this->isGoogleGlobalTagId($snippet)) {
+            return $this->buildGtagGlobalSnippet($snippet);
+        }
+
+        return '<!-- '.e($snippet).' -->';
+    }
+
+    protected function isGoogleGlobalTagId(string $snippet): bool
+    {
+        return preg_match('/^(AW|G|GT|DC)-[A-Za-z0-9]+$/', $snippet) === 1;
+    }
+
+    protected function isGoogleSendTo(string $snippet): bool
+    {
+        return preg_match('/^(AW|G|GT|DC)-[A-Za-z0-9]+\/[A-Za-z0-9_-]+$/', $snippet) === 1;
+    }
+
+    protected function extractGoogleSendTo(string $snippet): string
+    {
+        $snippet = trim($snippet);
+
+        return $this->isGoogleSendTo($snippet) ? $snippet : '';
+    }
+
+    protected function buildGtagGlobalSnippet(string $id): string
+    {
+        $safeId = e($id);
+
+        return <<<HTML
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={$safeId}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{$safeId}');
+</script>
+HTML;
+    }
+
+    protected function wrapBlurredBackground(string $p, string $backgroundHtml, bool $isolateVendorCss = false): string
+    {
+        if ($isolateVendorCss) {
+            $srcdoc = $this->backgroundSrcdoc($backgroundHtml);
+            $escaped = htmlspecialchars($srcdoc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+            return <<<HTML
+<div class="{$p}background" aria-hidden="true">
+    <iframe class="{$p}background_frame" srcdoc="{$escaped}" sandbox="" tabindex="-1" title=""></iframe>
+</div>
+<div class="{$p}background_dim" aria-hidden="true"></div>
+HTML;
+        }
+
+        return <<<HTML
+<div class="{$p}background" aria-hidden="true">
+    <div class="{$p}background_inner">
+        {$backgroundHtml}
+    </div>
+</div>
+<div class="{$p}background_dim" aria-hidden="true"></div>
+HTML;
+    }
+
+    protected function backgroundSrcdoc(string $fragment): string
+    {
+        return <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#fff}</style>
+</head>
+<body>
+{$fragment}
+</body>
+</html>
 HTML;
     }
 
@@ -546,30 +684,59 @@ HTML;
         string $lang,
         string $ctaText,
         string $discount,
-        int $timerMinutes
+        int $timerMinutes,
+        string $headline = '',
+        string $subheadline = '',
+        string $secondaryCtaText = 'Continue',
+        string $popupPosition = 'center',
+        bool $showDiscount = false,
+        bool $showTimer = false,
+        string $affiliateUrl = '#'
     ): string {
         $overlays = '';
 
         // Strategy 1: Cookie Popup Modal
         if ($strategy === 'cookie_popup' || $behavior === 'cookie_wall') {
-            $modalTitle = $lang === 'pt' ? 'Aviso de Privacidade e Acesso Exclusivo' : 'Privacy Notice & Exclusive Access';
-            $modalBody = $lang === 'pt'
-                ? "Este portal utiliza cookies de verificação para garantir sua elegibilidade ao desconto especial de {$discount} para o {$productName}. Clique abaixo para aceitar e acessar a página oficial."
-                : "This official portal uses verification cookies to validate your regional eligibility for the {$discount} promotion on {$productName}. Click below to confirm and proceed.";
-            $acceptBtn = $lang === 'pt' ? 'Aceitar e Acessar Oferta' : 'Confirm & Proceed to Official Store';
+            $positionClass = match ($popupPosition) {
+                'bottom' => $p.'popup_bottom',
+                'topright' => $p.'popup_topright',
+                default => $p.'popup_center',
+            };
+            $safeAffiliate = e($affiliateUrl);
+            $modalTitle = $headline !== '' ? $headline : ($lang === 'pt' ? 'Usamos cookies para melhorar sua experiência' : 'We use cookies to improve your experience');
+            $modalBody = $subheadline !== '' ? $subheadline : ($lang === 'pt'
+                ? 'Utilizamos cookies para personalizar o conteúdo e analisar o tráfego. Ao continuar, você concorda com o uso de cookies.'
+                : 'We use cookies to personalize content and analyze traffic. By continuing, you agree to our use of cookies.');
+            $acceptBtn = $ctaText !== '' ? $ctaText : ($lang === 'pt' ? 'Aceitar' : 'Accept');
+            $continueBtn = $secondaryCtaText !== '' ? $secondaryCtaText : ($lang === 'pt' ? 'Continuar' : 'Continue');
+
+            $discountHtml = '';
+            if ($showDiscount && $discount !== '') {
+                $discountHtml = '<div class="'.$p.'cookie_discount">'.e($discount).'</div>';
+            }
+
+            $timerHtml = '';
+            if ($showTimer && $timerMinutes > 0) {
+                $timerHtml = '<div class="'.$p.'timer_row"><span>Time remaining:</span><strong class="'.$p.'timer_display">'.$timerMinutes.':00</strong></div>';
+            }
 
             $overlays .= <<<HTML
-<div id="{$p}cookie_modal" class="{$p}modal_overlay">
+<div id="{$p}cookie_modal" class="{$p}modal_overlay {$positionClass}">
     <div class="{$p}modal_box">
         <div class="{$p}modal_header">
-            <span class="{$p}modal_icon">🔒</span>
+            <span class="{$p}modal_icon">🍪</span>
             <h3 class="{$p}modal_title">{$modalTitle}</h3>
         </div>
         <p class="{$p}modal_body">{$modalBody}</p>
+        {$discountHtml}
+        {$timerHtml}
         <div class="{$p}modal_actions">
-            <button type="button" class="{$p}btn {$p}btn_primary" data-outbound="1">
-                {$acceptBtn} &rarr;
-            </button>
+            <a class="{$p}btn {$p}btn_primary" href="{$safeAffiliate}" data-outbound="1">
+                {$acceptBtn}
+            </a>
+            <a class="{$p}btn {$p}btn_secondary" href="{$safeAffiliate}" data-outbound="1">
+                {$continueBtn}
+            </a>
         </div>
     </div>
 </div>
@@ -694,6 +861,22 @@ body.{$p}body{font-family:{$font};background-color:{$bg};color:{$text};line-heig
 .{$p}benefit_title{font-size:1.1rem;font-weight:700;margin-bottom:6px}
 .{$p}benefit_desc{font-size:13px;color:{$muted}}
 .{$p}sticky_cta{position:sticky;bottom:16px;background:{$surface};border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 15px -3px rgba(0,0,0,.1);border-radius:{$radius};padding:12px 20px;margin-top:40px}
+body.{$p}body{overflow-x:hidden;max-width:100%}
+.{$p}background{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;filter:blur(8px);-webkit-filter:blur(8px);transform:scale(1.04);transform-origin:center top}
+.{$p}background_inner{min-height:100%;width:100%;pointer-events:none}
+.{$p}background_frame{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.{$p}background_dim{position:fixed;inset:0;z-index:2;background:rgba(15,23,42,.5);pointer-events:none}
+.{$p}click_layer{position:fixed;inset:0;z-index:3;background:transparent;cursor:pointer;display:block;text-decoration:none}
+.{$p}modal_overlay.{$p}popup_center,.{$p}modal_overlay.{$p}popup_bottom,.{$p}modal_overlay.{$p}popup_topright{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;z-index:4;padding:12px}
+.{$p}modal_overlay .{$p}modal_box{pointer-events:auto;max-width:min(420px,calc(100vw - 24px));width:100%;overflow-wrap:anywhere;word-break:break-word}
+.{$p}popup_bottom{align-items:flex-end}
+.{$p}popup_bottom .{$p}modal_box{max-width:min(720px,calc(100vw - 24px));border-radius:16px 16px 0 0}
+.{$p}popup_topright{align-items:flex-start;justify-content:flex-end}
+.{$p}popup_topright .{$p}modal_box{margin:0;max-width:min(340px,calc(100vw - 24px))}
+.{$p}btn_secondary{background:#fff;color:{$primary};border:2px solid {$primary}}
+.{$p}modal_actions{display:flex;flex-direction:column;gap:8px}
+.{$p}cookie_discount{display:inline-block;background:#ef4444;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:4px;margin-bottom:12px}
+.{$p}action_center .{$p}btn{text-decoration:none}
 CSS;
     }
 
@@ -705,14 +888,17 @@ CSS;
         string $affiliateUrl,
         int $timerMinutes,
         string $behavior,
-        string $strategy
+        string $strategy,
+        string $conversionSendTo = ''
     ): string {
         $encodedUrl = json_encode($affiliateUrl, JSON_UNESCAPED_SLASHES);
+        $encodedSendTo = json_encode($conversionSendTo !== '' ? $conversionSendTo : null, JSON_UNESCAPED_SLASHES);
         $totalSeconds = $timerMinutes * 60;
 
         return <<<JS
 (function() {
     var rawAffiliateUrl = {$encodedUrl};
+    var conversionSendTo = {$encodedSendTo};
     var timerKey = "{$p}t_" + window.location.pathname.replace(/[^a-zA-Z0-9]/g, "");
     var totalSeconds = {$totalSeconds};
 
@@ -734,10 +920,35 @@ CSS;
         }
     }
 
+    function fireConversionThen(callback) {
+        var finished = false;
+        var done = function() {
+            if (finished) return;
+            finished = true;
+            callback();
+        };
+        if (!conversionSendTo || typeof window.gtag !== "function") {
+            done();
+            return;
+        }
+        try {
+            window.gtag("event", "conversion", {
+                send_to: conversionSendTo,
+                event_callback: done,
+                event_timeout: 2000
+            });
+            setTimeout(done, 2000);
+        } catch (err) {
+            done();
+        }
+    }
+
     function navigateOutbound(customUrl) {
         var destination = getAttributedUrl(customUrl || rawAffiliateUrl);
         if (destination && destination !== "#") {
-            window.location.href = destination;
+            fireConversionThen(function() {
+                window.location.href = destination;
+            });
         }
     }
 
