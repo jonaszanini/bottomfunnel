@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirecting to Sample Formula Alpha | Consumer Health Compass</title>
+  <meta name="description" content="Affiliate redirect notice for Sample Formula Alpha on Consumer Health Compass.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://consumerhealthcompass.com/go/sample-product-a/">
+  <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <main id="main-content" class="section">
+    <div class="reading-container">
+      <div class="article-body" style="text-align: center;">
+        <p class="eyebrow">Outbound Partner Redirect</p>
+        <h1>Taking you to Sample Formula Alpha</h1>
+        <p>Reader-supported publication: When you buy through links on our site, we may earn an affiliate commission at no extra cost to you.</p>
+        <div class="compliance-box" style="text-align: left;"><p><strong>Sample Placeholder:</strong> Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.</p></div>
+        <p>If your browser does not redirect automatically within a moment, use the button below.</p>
+        <div class="cta-stack" style="justify-content: center;">
+          <a id="continue-link" class="btn btn-primary" href="https://example.com/sample-offer-a?src=chc" rel="sponsored nofollow noopener">Continue to Official Store</a>
+          <a class="btn btn-outline" href="/sample-product-a/review/">Return to Review</a>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var cfg = {
+  "affiliateUrl": "https://example.com/sample-offer-a",
+  "staticParams": {
+    "src": "chc"
+  },
+  "clickParam": "tid",
+  "trackKey": "",
+  "pageId": "",
+  "collectUrl": "https://bottomfunnel.app/t/collect"
+};
+      var PASS_THROUGH = ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+
+      function readStoredAttr() {
+        try {
+          var raw = sessionStorage.getItem("chc_attribution");
+          if (!raw) return {};
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      var query = new URLSearchParams(window.location.search);
+      var stored = readStoredAttr();
+      var merged = {};
+
+      for (var i = 0; i < PASS_THROUGH.length; i += 1) {
+        var key = PASS_THROUGH[i];
+        var val = query.get(key) || stored[key];
+        if (val) merged[key] = val;
+      }
+
+      var sessionId = "";
+      if (cfg.trackKey) {
+        try {
+          sessionId = sessionStorage.getItem("flowhub_" + cfg.trackKey) || "";
+        } catch (e) {}
+      }
+
+      var target;
+      try {
+        target = new URL(cfg.affiliateUrl);
+      } catch (e) {
+        return;
+      }
+
+      var staticEntries = Object.entries(cfg.staticParams || {});
+      for (var s = 0; s < staticEntries.length; s += 1) {
+        var sk = staticEntries[s][0];
+        var sv = staticEntries[s][1];
+        if (sv !== "" && sv !== null && sv !== undefined && !target.searchParams.has(sk)) {
+          target.searchParams.set(sk, String(sv));
+        }
+      }
+
+      var mergedEntries = Object.entries(merged);
+      for (var m = 0; m < mergedEntries.length; m += 1) {
+        target.searchParams.set(mergedEntries[m][0], mergedEntries[m][1]);
+      }
+
+      if (cfg.clickParam) {
+        if (sessionId) {
+          target.searchParams.set(cfg.clickParam, sessionId);
+        } else if (merged.gclid && !target.searchParams.has(cfg.clickParam)) {
+          target.searchParams.set(cfg.clickParam, merged.gclid);
+        }
+      }
+
+      var finalUrl = target.toString();
+      var link = document.getElementById("continue-link");
+      if (link) link.setAttribute("href", finalUrl);
+
+      if (cfg.trackKey && cfg.collectUrl && typeof fetch === "function") {
+        try {
+          fetch(cfg.collectUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            keepalive: true,
+            body: JSON.stringify({
+              key: cfg.trackKey,
+              session_id: sessionId || null,
+              page_id: cfg.pageId ? Number(cfg.pageId) : null,
+              time_on_page: 1,
+              gclid: merged.gclid || null,
+              gbraid: merged.gbraid || null,
+              wbraid: merged.wbraid || null,
+              referrer: document.referrer || null,
+              presell_hop: true,
+              engagement: {
+                scroll_depth: 100,
+                cta_clicks: 1,
+                button_clicks: 1,
+                form_interactions: 0,
+                exit_intent: false,
+                presell_hop: true
+              }
+            })
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      setTimeout(function () {
+        window.location.replace(finalUrl);
+      }, 150);
+    })();
+  </script>
+  <script async src="https://bottomfunnel.app/t.js" data-track="" data-page=""></script>
+</body>
+</html>

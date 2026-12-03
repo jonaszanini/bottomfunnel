@@ -1,0 +1,146 @@
+{
+  "name": "Sample Formula Alpha",
+  "slug": "sample-product-a",
+  "is_sample": true,
+  "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
+  "category": "blood-sugar-support",
+  "short_description": "Sample metabolic and daily glucose-routine capsule formula demonstrating label transparency and multi-bottle pricing breakdown.",
+  "one_line_verdict": "Clear example of full milligram disclosure and a 60-day return policy, though single-bottle pricing carries higher per-day cost.",
+  "featured": true,
+  "image": {
+    "src": "/assets/images/products/sample-product-a.svg",
+    "alt": "Sample Formula Alpha supplement bottle illustration (sample placeholder)",
+    "width": 320,
+    "height": 240
+  },
+  "rating": {
+    "overall": 4.2,
+    "max": 5,
+    "criteria": {
+      "label_transparency": 4.5,
+      "ingredient_dosing": 4.1,
+      "price_value": 3.9,
+      "return_policy": 4.3
+    }
+  },
+  "pros": [
+    "Sample label lists individual milligram quantities without a hidden proprietary blend",
+    "Simple two-capsule daily serving with a 30-day supply per bottle",
+    "Multi-bottle bundles lower the per-bottle sample cost compared to single orders",
+    "Published 60-day return policy window in sample terms"
+  ],
+  "cons": [
+    "Only available through the sample official website rather than local pharmacies",
+    "Single-bottle sample order includes standard shipping charges",
+    "Requires consistent daily use alongside balanced nutrition and clinician guidance"
+  ],
+  "key_facts": {
+    "format": "Capsules",
+    "serving_size": "2 capsules daily",
+    "servings_per_container": 30,
+    "refund_window": "60-day money-back policy (sample)",
+    "shipping_note": "Standard US & Canada shipping"
+  },
+  "ingredients": [
+    {
+      "name": "Sample Botanical Extract A",
+      "amount": "500 mg",
+      "notes": "Illustrative standardized plant extract listed with explicit milligram quantity."
+    },
+    {
+      "name": "Sample Trace Mineral B",
+      "amount": "200 mcg",
+      "notes": "Illustrative micronutrient included for routine metabolic support."
+    },
+    {
+      "name": "Sample Fiber Complex C",
+      "amount": "300 mg",
+      "notes": "Illustrative soluble fiber component intended to be taken with a meal."
+    }
+  ],
+  "price_notes": {
+    "currency": "USD",
+    "single_bottle": "$69 per bottle (sample)",
+    "bundle_3": "$59 per bottle (3-pack sample)",
+    "bundle_6": "$49 per bottle (6-pack sample)",
+    "shipping_summary": "Free shipping on multi-bottle sample tiers; standard shipping applies to single-bottle orders.",
+    "refund_policy_details": "Sample 60-day return window from delivery date. Keep order confirmation details and review official return instructions before opening multiple bottles.",
+    "where_to_buy_summary": "Distributed directly through the brand's official online store rather than third-party marketplaces."
+  },
+  "affiliate_network": "clickbank",
+  "affiliate_url": "https://example.com/sample-offer-a",
+  "tracking_params": {
+    "flowhub_track_key": "",
+    "flowhub_page_ids": {
+      "review": "",
+      "bof": "",
+      "presell": ""
+    },
+    "click_param": "tid",
+    "direct_flowhub_outbound": false,
+    "static_params": {
+      "src": "chc"
+    }
+  },
+  "compliance_notes": {
+    "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
+    "consult_note": "Consult a licensed physician before using any dietary supplement, especially if you take prescription medication, manage blood sugar, or are pregnant or nursing."
+  },
+  "last_reviewed": "2026-12-01",
+  "reviewed_by": "Consumer Health Compass Editorial Team",
+  "pages": {
+    "review": {
+      "enabled": true,
+      "noindex": false
+    },
+    "bof": {
+      "enabled": true,
+      "noindex": false
+    },
+    "presell": {
+      "enabled": true,
+      "noindex": true
+    }
+  },
+  "editorial": {
+    "summary": "Sample Formula Alpha serves as our sample blood sugar support entry. It illustrates how Consumer Health Compass breaks down ingredient disclosure, daily serving counts, pricing tiers, and return rules without exaggerated claims.",
+    "who_is_it_for": "Adults researching structured daily metabolic supplements who prefer transparent ingredient amounts to discuss with their healthcare provider.",
+    "usage_notes": "Follow the sample label directions (two capsules daily with water and a meal) and avoid exceeding the stated daily serving.",
+    "bottom_line": "In this sample evaluation, transparent labeling and bundle flexibility score well, while single-bottle shipping costs make multi-month planning worth comparing first.",
+    "presell_checklist": [
+      {
+        "heading": "1. Verify the Full Supplement Facts Panel",
+        "body": "Confirm exact milligram dosages and check for allergens or sensitivities before ordering."
+      },
+      {
+        "heading": "2. Compare Single vs. Bundle Cost Per Day",
+        "body": "Look at the per-day price across 1-bottle, 3-bottle, and 6-bottle sample options including shipping."
+      },
+      {
+        "heading": "3. Confirm the Official Return Window",
+        "body": "Review how returns are processed, whether opened bottles qualify, and keep your receipt email."
+      },
+      {
+        "heading": "4. Check Medication Interactions",
+        "body": "Share the ingredient list with your physician or pharmacist if you take daily prescriptions."
+      },
+      {
+        "heading": "5. Order Only Through Authorized Checkout",
+        "body": "Use the official brand checkout so refund eligibility and batch freshness remain intact."
+      }
+    ],
+    "faq": [
+      {
+        "question": "Is Sample Formula Alpha a real supplement you can buy?",
+        "answer": "No. Sample Formula Alpha is a clearly marked placeholder product used to preview the Consumer Health Compass review, pricing, and compliance layout."
+      },
+      {
+        "question": "Why does the review link to /go/sample-product-a/ instead of a direct store link?",
+        "answer": "Using /go/ redirect pages keeps outbound affiliate disclosures consistent, preserves first-party campaign attribution parameters, and prevents broken tracking links."
+      }
+    ]
+  },
+  "compare_with": [
+    "sample-product-b"
+  ]
+}

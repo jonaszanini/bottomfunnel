@@ -3,6 +3,8 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'sites/**'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:

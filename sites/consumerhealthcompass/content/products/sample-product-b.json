@@ -1,0 +1,134 @@
+{
+  "name": "Sample Mobility Beta",
+  "slug": "sample-product-b",
+  "is_sample": true,
+  "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
+  "category": "joint-health",
+  "short_description": "Sample joint comfort and everyday mobility blend illustrating ingredient tables, pros and cons, and authorized pricing checks.",
+  "one_line_verdict": "Straightforward joint-support sample format with clear capsule dosing, balanced against online-only checkout availability.",
+  "featured": true,
+  "image": {
+    "src": "/assets/images/products/sample-product-b.svg",
+    "alt": "Sample Mobility Beta supplement bottle illustration (sample placeholder)",
+    "width": 320,
+    "height": 240
+  },
+  "rating": {
+    "overall": 4.0,
+    "max": 5,
+    "criteria": {
+      "label_transparency": 4.2,
+      "ingredient_dosing": 4.0,
+      "price_value": 3.8,
+      "return_policy": 4.0
+    }
+  },
+  "pros": [
+    "Sample daily serving fits a once-daily morning routine",
+    "All active amounts listed individually on the sample nutrition panel",
+    "Bundle tiers reduce the average monthly cost for ongoing routines",
+    "Clear 60-day sample return window documented at checkout"
+  ],
+  "cons": [
+    "Not stocked in physical retail stores in this sample configuration",
+    "Requires two to four weeks of consistent intake to evaluate tolerance",
+    "Contains shellfish-derived sample ingredient note for allergy awareness"
+  ],
+  "key_facts": {
+    "format": "Softgels",
+    "serving_size": "2 softgels daily",
+    "servings_per_container": 30,
+    "refund_window": "60-day money-back policy (sample)",
+    "shipping_note": "Tracked US & Canada delivery"
+  },
+  "ingredients": [
+    {
+      "name": "Sample Joint Matrix X",
+      "amount": "600 mg",
+      "notes": "Illustrative joint-support compound shown with clear per-serving dosage."
+    },
+    {
+      "name": "Sample Herbal Resin Y",
+      "amount": "150 mg",
+      "notes": "Illustrative botanical extract evaluated for standardization."
+    },
+    {
+      "name": "Sample Vitamin D3",
+      "amount": "25 mcg",
+      "notes": "Illustrative fat-soluble vitamin supporting bone and muscle maintenance."
+    }
+  ],
+  "price_notes": {
+    "currency": "USD",
+    "single_bottle": "$64 per bottle (sample)",
+    "bundle_3": "$54 per bottle (3-pack sample)",
+    "bundle_6": "$44 per bottle (6-pack sample)",
+    "shipping_summary": "Complimentary shipping on 3-bottle and 6-bottle sample bundles; flat-rate shipping on single bottle.",
+    "refund_policy_details": "Sample 60-day return policy applies to orders placed through the official site; return shipping terms may apply.",
+    "where_to_buy_summary": "Available exclusively via the official online order page in this sample setup."
+  },
+  "affiliate_network": "buygoods",
+  "affiliate_url": "https://example.com/sample-offer-b",
+  "tracking_params": {
+    "flowhub_track_key": "",
+    "flowhub_page_ids": {
+      "review": "",
+      "bof": "",
+      "presell": ""
+    },
+    "click_param": "subid",
+    "direct_flowhub_outbound": false,
+    "static_params": {
+      "src": "chc"
+    }
+  },
+  "compliance_notes": {
+    "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
+    "consult_note": "Check allergen declarations and consult a healthcare professional before starting any new joint supplement."
+  },
+  "last_reviewed": "2026-11-28",
+  "reviewed_by": "Consumer Health Compass Editorial Team",
+  "pages": {
+    "review": {
+      "enabled": true,
+      "noindex": false
+    },
+    "bof": {
+      "enabled": true,
+      "noindex": false
+    },
+    "presell": {
+      "enabled": true,
+      "noindex": true
+    }
+  },
+  "editorial": {
+    "summary": "Sample Mobility Beta demonstrates how a joint-health product review presents allergen callouts, serving counts, and package value comparisons in plain English.",
+    "who_is_it_for": "Readers comparing non-prescription joint comfort formulas who want transparent ingredient labels and clear return terms.",
+    "usage_notes": "Take two sample softgels with food once per day as directed on the label, and check allergen warnings before use.",
+    "bottom_line": "Solid sample value in the 3-pack tier when paired with realistic expectations and medical sign-off.",
+    "presell_checklist": [
+      {
+        "heading": "1. Review Allergen Statements",
+        "body": "Joint formulas frequently include marine or shellfish-derived components; confirm label compatibility first."
+      },
+      {
+        "heading": "2. Compare Bundle Unit Pricing",
+        "body": "Check whether the 3-bottle sample bundle covers a full 90-day evaluation period at a lower daily rate."
+      },
+      {
+        "heading": "3. Confirm Return Eligibility",
+        "body": "Verify whether empty bottles or unopened packages are required for refunds."
+      }
+    ],
+    "faq": [
+      {
+        "question": "Is Sample Mobility Beta sold in stores?",
+        "answer": "This is a sample placeholder entry. In the modeled scenario, the product is offered only via its official online checkout."
+      }
+    ]
+  },
+  "compare_with": [
+    "sample-product-c"
+  ]
+}

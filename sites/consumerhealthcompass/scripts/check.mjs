@@ -1,0 +1,201 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const SITE_ROOT = path.resolve(__dirname, '..');
+const DIST_DIR = path.join(SITE_ROOT, 'dist');
+const PRODUCTS_DIR = path.join(SITE_ROOT, 'content', 'products');
+
+async function exists(targetPath) {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function collectHtmlFiles(dir) {
+  const results = [];
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...(await collectHtmlFiles(full)));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+async function resolveInternalTarget(rawUrl) {
+  const withoutHash = rawUrl.split('#')[0];
+  const clean = withoutHash.split('?')[0];
+  if (!clean.startsWith('/')) return true;
+
+  const segments = clean.split('/').filter(Boolean);
+  if (segments.length === 0) {
+    return exists(path.join(DIST_DIR, 'index.html'));
+  }
+
+  const directFile = path.join(DIST_DIR, ...segments);
+  if (await exists(directFile)) {
+    const stat = await fs.stat(directFile);
+    if (stat.isFile()) return true;
+    if (stat.isDirectory()) {
+      return exists(path.join(directFile, 'index.html'));
+    }
+  }
+
+  return exists(path.join(DIST_DIR, ...segments, 'index.html'));
+}
+
+async function main() {
+  const errors = [];
+
+  for (const required of ['index.html', 'sitemap.xml', 'robots.txt', '.htaccess', '404.html']) {
+    if (!(await exists(path.join(DIST_DIR, required)))) {
+      errors.push(`Missing required dist output: ${required}`);
+    }
+  }
+
+  const productFiles = (await fs.readdir(PRODUCTS_DIR)).filter((f) => f.endsWith('.json'));
+  const products = [];
+  for (const file of productFiles) {
+    products.push(JSON.parse(await fs.readFile(path.join(PRODUCTS_DIR, file), 'utf8')));
+  }
+
+  const htmlFiles = await collectHtmlFiles(DIST_DIR);
+  if (htmlFiles.length === 0) {
+    errors.push('No HTML files generated in dist.');
+  }
+
+  for (const filePath of htmlFiles) {
+    const relPath = path.relative(DIST_DIR, filePath).split(path.sep).join('/');
+    const html = await fs.readFile(filePath, 'utf8');
+    const isGoPage = relPath.startsWith('go/');
+    const isProductOrComparePage =
+      !isGoPage &&
+      (/^[^/]+\/(review|best-price|presell)\/index\.html$/.test(relPath) ||
+        /^compare\/[^/]+\/index\.html$/.test(relPath));
+
+    // 1. Title, meta description, canonical
+    const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+    if (!titleMatch || !titleMatch[1].trim()) {
+      errors.push(`${relPath}: missing or empty <title>`);
+    }
+
+    if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) {
+      errors.push(`${relPath}: missing meta description`);
+    }
+
+    if (!/<link\s+rel="canonical"\s+href="https:\/\/consumerhealthcompass\.com\/[^"]*"/i.test(html)) {
+      errors.push(`${relPath}: missing canonical link`);
+    }
+
+    // 2. Flow Hub tracking script present on every page
+    if (!html.includes('https://bottomfunnel.app/t.js')) {
+      errors.push(`${relPath}: missing bottomfunnel.app/t.js tracking script`);
+    }
+
+    // 3. Affiliate disclosure present on every page
+    const lowerHtml = html.toLowerCase();
+    if (!lowerHtml.includes('affiliate commission') && !lowerHtml.includes('affiliate disclosure')) {
+      errors.push(`${relPath}: missing affiliate disclosure text`);
+    }
+
+    // 4. Zero em dashes
+    if (
+      html.includes('\u2014') ||
+      lowerHtml.includes('&mdash;') ||
+      html.includes('&#8212;')
+    ) {
+      errors.push(`${relPath}: contains forbidden em dash`);
+    }
+
+    // 5. JSON-LD validation
+    const jsonLdMatches = [...html.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
+    for (const match of jsonLdMatches) {
+      try {
+        JSON.parse(match[1]);
+      } catch (err) {
+        errors.push(`${relPath}: invalid JSON-LD (${err.message})`);
+      }
+    }
+
+    // 6. Internal link & asset resolution
+    const assetOrHrefMatches = [...html.matchAll(/\b(?:href|src)="(\/[^"]*)"/gi)];
+    for (const match of assetOrHrefMatches) {
+      const target = match[1];
+      const ok = await resolveInternalTarget(target);
+      if (!ok) {
+        errors.push(`${relPath}: broken internal link or asset ${target}`);
+      }
+    }
+
+    // 7. Outbound /go/ rel attributes & raw affiliate_url leakage check
+    const goLinks = [...html.matchAll(/<a\b[^>]*\bhref="\/go\/[^"]*"[^>]*>/gi)];
+    for (const match of goLinks) {
+      const tag = match[0];
+      const relMatch = tag.match(/\brel="([^"]*)"/i);
+      const relTokens = (relMatch ? relMatch[1] : '').toLowerCase().split(/\s+/);
+      for (const reqToken of ['sponsored', 'nofollow', 'noopener']) {
+        if (!relTokens.includes(reqToken)) {
+          errors.push(`${relPath}: /go/ link missing rel="${reqToken}" (${tag})`);
+        }
+      }
+    }
+
+    if (!isGoPage) {
+      for (const prod of products) {
+        if (prod.affiliate_url && html.includes(prod.affiliate_url)) {
+          errors.push(`${relPath}: raw affiliate_url exposed in non-/go/ HTML (${prod.affiliate_url})`);
+        }
+      }
+    }
+
+    // 8. Product page disclosure order & medical disclaimer check
+    if (isProductOrComparePage) {
+      const bodyStart = lowerHtml.indexOf('<body');
+      const bodyLower = bodyStart !== -1 ? lowerHtml.slice(bodyStart) : lowerHtml;
+      const disclosureIdx = bodyLower.indexOf('affiliate disclosure');
+      const firstGoIdx = bodyLower.indexOf('href="/go/');
+      if (disclosureIdx === -1) {
+        errors.push(`${relPath}: product page missing affiliate disclosure`);
+      } else if (firstGoIdx !== -1 && disclosureIdx > firstGoIdx) {
+        errors.push(`${relPath}: affiliate disclosure must appear before the first /go/ link`);
+      }
+
+      if (!bodyLower.includes('not medical advice') || !bodyLower.includes('fda')) {
+        errors.push(`${relPath}: missing medical / FDA disclaimer`);
+      }
+    }
+  }
+
+  // 9. Sitemap check
+  const sitemap = await fs.readFile(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
+  if (sitemap.includes('/go/') || sitemap.includes('/presell/')) {
+    errors.push('sitemap.xml must exclude /go/ and noindex /presell/ URLs');
+  }
+  if (!sitemap.includes('https://consumerhealthcompass.com/')) {
+    errors.push('sitemap.xml missing home URL');
+  }
+
+  if (errors.length > 0) {
+    console.error(`Site check failed with ${errors.length} error(s):`);
+    for (const err of errors) {
+      console.error(` - ${err}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(`Site check passed (${htmlFiles.length} HTML files verified, 0 errors).`);
+}
+
+main().catch((err) => {
+  console.error('Check script error:', err);
+  process.exit(1);
+});

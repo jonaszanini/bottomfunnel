@@ -1,0 +1,20 @@
+# Consumer Health Compass static site rules
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Normalize /go/<slug> to /go/<slug>/ while preserving gclid, gbraid, wbraid, and utm_* params
+  RewriteRule ^go/([a-z0-9-]+)$ /go/$1/ [R=302,L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|svg|png|jpg|jpeg|webp|woff2)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/go/#">
+    Header set Cache-Control "no-store, no-cache, must-revalidate"
+    Header set X-Robots-Tag "noindex, nofollow"
+  </If>
+</IfModule>

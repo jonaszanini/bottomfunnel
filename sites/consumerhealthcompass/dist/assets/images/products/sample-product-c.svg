@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-label="Sample Night Rest Gamma supplement bottle illustration">
+  <rect width="320" height="240" rx="12" fill="#f1f5f9"/>
+  <circle cx="160" cy="128" r="78" fill="#eff6ff"/>
+  <rect x="124" y="38" width="72" height="22" rx="5" fill="#1e3a5f"/>
+  <rect x="130" y="58" width="60" height="10" fill="#172554"/>
+  <rect x="108" y="68" width="104" height="132" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+  <rect x="114" y="92" width="92" height="78" rx="6" fill="#1e3a5f"/>
+  <text x="160" y="114" text-anchor="middle" font-family="system-ui, sans-serif" font-size="7.5" font-weight="700" fill="#bfdbfe" letter-spacing="0.6">SAMPLE ENTRY</text>
+  <text x="160" y="135" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#ffffff">Night Rest</text>
+  <text x="160" y="153" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#ffffff">Gamma</text>
+  <rect x="124" y="178" width="72" height="12" rx="4" fill="#e2e8f0"/>
+</svg>

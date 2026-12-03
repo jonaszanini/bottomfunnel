@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "blood-sugar-support",
+    "name": "Blood Sugar Support",
+    "description": "Glycemic and metabolic routine formulas evaluated for label clarity and daily capsule count."
+  },
+  {
+    "slug": "weight-management",
+    "name": "Weight Management",
+    "description": "Non-stimulant and stimulant metabolic formulas compared on ingredient transparency and cost per day."
+  },
+  {
+    "slug": "joint-health",
+    "name": "Joint Health",
+    "description": "Mobility, cartilage, and everyday comfort supplements reviewed on dosing and refund terms."
+  },
+  {
+    "slug": "sleep-recovery",
+    "name": "Sleep & Recovery",
+    "description": "Evening wind-down and melatonin-free rest formulas assessed on serving flexibility."
+  },
+  {
+    "slug": "mens-health",
+    "name": "Men's Health",
+    "description": "Vitality, prostate, and daily performance supplements checked for proprietary blend disclosure."
+  },
+  {
+    "slug": "womens-health",
+    "name": "Women's Health",
+    "description": "Hormonal balance, bone, and daily micronutrient formulas evaluated on ingredient forms."
+  },
+  {
+    "slug": "oral-health",
+    "name": "Oral Health",
+    "description": "Chewable probiotic and dental hygiene support formulas compared on strain disclosure and value."
+  }
+]
