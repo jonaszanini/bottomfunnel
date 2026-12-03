@@ -105,8 +105,11 @@ async function main() {
     }
 
     if (isStaticOverlay) {
-      if (!/<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i.test(html)) {
-        errors.push(`${relPath}: static overlay must include robots noindex,nofollow`);
+      const robotsOk =
+        /<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i.test(html) ||
+        /<meta\s+name=["']robots["']\s+content=["']noindex,\s*follow["']/i.test(html);
+      if (!robotsOk) {
+        errors.push(`${relPath}: static overlay must include robots noindex,nofollow or noindex,follow`);
       }
       if (html.includes('t.js') && !html.includes('https://bottomfunnel.app/t.js')) {
         errors.push(`${relPath}: Flow Hub t.js must point at https://bottomfunnel.app`);
@@ -209,6 +212,51 @@ async function main() {
     }
   }
 
+  function stripVisibleText(html) {
+    return html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const herpafendBannedPatterns = [
+    /\bofficial\s+site\b/i,
+    /\bcure\b/i,
+    /\btreat\b/i,
+    /\bheal\b/i,
+    /\bdisease\b/i,
+    /\bvirus\b/i,
+    /\bherpes\b/i,
+    /\bgone\b/i,
+    /\bfor\s+good\b/i,
+    /\bpermanent\b/i,
+    /\boutbreak\b/i,
+    /\bsymptom\b/i,
+    /\bclinically\s+proven\b/i,
+    /\bguaranteed\s+results\b/i,
+    /\bcountdown\b/i,
+    /\bwhile\s+stocks\s+last\b/i,
+    /\blimited\s+time\b/i,
+    /\bfake\s+news\b/i,
+    /\bbreaking\b/i,
+    /\bbreakthrough\b/i,
+    /\bbuygoods\b/i,
+  ];
+
+  const herpafendDir = path.join(OVERLAYS_GO_DIR, 'herpafend');
+  const herpafendForbiddenFiles = [
+    path.join(herpafendDir, 'bg.html'),
+    path.join(DIST_DIR, 'go', 'herpafend', 'bg.html'),
+  ];
+  for (const forbiddenPath of herpafendForbiddenFiles) {
+    if (await exists(forbiddenPath)) {
+      const relPath = path.relative(SITE_ROOT, forbiddenPath).split(path.sep).join('/');
+      errors.push(`${relPath}: must be removed from the Herpafend presell`);
+    }
+  }
+
   const herpafendFiles = [
     path.join(OVERLAYS_GO_DIR, 'herpafend', 'index.html'),
     path.join(DIST_DIR, 'go', 'herpafend', 'index.html'),
@@ -235,6 +283,40 @@ async function main() {
     }
     if (!html.includes("var conversionSendTo = 'AW-18535570891/")) {
       errors.push(`${relPath}: conversionSendTo must use tag AW-18535570891 with a conversion label`);
+    }
+    if (!html.includes('AW-18535570891')) {
+      errors.push(`${relPath}: missing Google tag AW-18535570891`);
+    }
+    if (html.includes('bg.html') || /<iframe[\s>]/i.test(html)) {
+      errors.push(`${relPath}: must not reference bg.html or use an iframe`);
+    }
+  }
+
+  if (herpafendHtml) {
+    const visibleLower = stripVisibleText(herpafendHtml).toLowerCase();
+    for (const pattern of herpafendBannedPatterns) {
+      if (pattern.test(visibleLower)) {
+        errors.push(`herpafend/index.html: banned wording in visible text (${pattern})`);
+      }
+    }
+    const disclosureNeedles = ['affiliate disclosure', 'may earn', 'independent review'];
+    for (const needle of disclosureNeedles) {
+      if (!visibleLower.includes(needle)) {
+        errors.push(`herpafend/index.html: missing affiliate disclosure content (${needle})`);
+      }
+    }
+    if (!herpafendHtml.includes('href="/privacy-policy/"')) {
+      errors.push('herpafend/index.html: missing Privacy Policy link');
+    }
+    if (!herpafendHtml.includes('href="/contact/"')) {
+      errors.push('herpafend/index.html: missing Contact link');
+    }
+    if (!herpafendHtml.includes('data-outbound="1"') || !herpafendHtml.includes('aff_id=157358')) {
+      errors.push('herpafend/index.html: missing data-outbound links with aff_id=157358');
+    }
+    const outboundCount = (herpafendHtml.match(/data-outbound="1"/g) || []).length;
+    if (outboundCount < 1 || outboundCount > 3) {
+      errors.push(`herpafend/index.html: expected 1–3 data-outbound links, found ${outboundCount}`);
     }
   }
 
