@@ -2,6 +2,7 @@ import {
   buildBreadcrumbSchema,
   buildCanonicalUrl,
   escapeHtml,
+  isPlaceholderProduct,
   renderBreadcrumbs,
   renderTopComplianceBox,
 } from './helpers.mjs';
@@ -102,9 +103,9 @@ export function renderComparePage({ siteConfig, categories, comparison }) {
             <td><a href="/${escapeHtml(b.slug)}/review/">Read ${escapeHtml(b.name)} Review</a></td>
           </tr>
           <tr>
-            <td><strong>Official Store</strong></td>
-            <td><a class="btn btn-primary btn-sm" href="/go/${escapeHtml(a.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(a.name)} Price</a></td>
-            <td><a class="btn btn-secondary btn-sm" href="/go/${escapeHtml(b.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(b.name)} Price</a></td>
+            <td><strong>Merchant checkout</strong></td>
+            <td><a class="btn btn-primary btn-sm" href="/go/${escapeHtml(a.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(a.name)} price</a></td>
+            <td><a class="btn btn-secondary btn-sm" href="/go/${escapeHtml(b.slug)}/" rel="sponsored nofollow noopener">Check ${escapeHtml(b.name)} price</a></td>
           </tr>
         </tbody>
       </table>
@@ -131,7 +132,7 @@ export function renderComparePage({ siteConfig, categories, comparison }) {
     pageTitle: `${a.name} vs ${b.name} Comparison | ${siteConfig.siteName}`,
     metaDescription: `Side-by-side comparison of ${a.name} and ${b.name}: ingredient transparency, daily servings, pricing tiers, and refund terms.`,
     canonicalUrl: buildCanonicalUrl(siteConfig.siteUrl, pageUrl),
-    robotsDirective: 'index, follow',
+    robotsDirective: isSample ? 'noindex, follow' : 'index, follow',
     ogType: 'article',
     activeNav: 'compare',
     schemas: [buildBreadcrumbSchema(siteConfig.siteUrl, breadcrumbItems)],
@@ -146,12 +147,15 @@ export function renderCompareIndexPage({ siteConfig, categories, comparisons }) 
     { label: 'Comparisons', href: pageUrl },
   ];
 
-  const cardsHtml = comparisons
+  const liveComparisons = comparisons.filter(
+    (comp) => !isPlaceholderProduct(comp.a) && !isPlaceholderProduct(comp.b)
+  );
+  const cardsHtml = liveComparisons
     .map(
       (comp) => `<article class="panel">
   <span class="badge badge-teal">Comparison Guide</span>
   <h2 style="margin-top: 12px;">${escapeHtml(comp.a.name)} vs. ${escapeHtml(comp.b.name)}</h2>
-  <p style="color: var(--text-muted); font-size: 14px;">Side-by-side look at label transparency (${escapeHtml(comp.a.rating.overall)} vs ${escapeHtml(comp.b.rating.overall)}), serving counts, pricing, and return policies.</p>
+  <p style="color: var(--text-muted); font-size: 14px;">Side-by-side look at disclosed labels, serving counts, pricing, and return policies.</p>
   <div class="cta-stack">
     <a class="btn btn-primary btn-sm" href="/compare/${escapeHtml(comp.slug)}/">Open Comparison</a>
     <a class="btn btn-outline btn-sm" href="/${escapeHtml(comp.a.slug)}/review/">${escapeHtml(comp.a.name)} Review</a>
@@ -167,10 +171,10 @@ export function renderCompareIndexPage({ siteConfig, categories, comparisons }) 
     <div class="section-header">
       <p class="eyebrow">Directory</p>
       <h1>Product Comparisons</h1>
-      <p>Objective side-by-side tables comparing supplement labels, per-day pricing, and refund windows.</p>
+      <p>Objective side-by-side tables comparing supplement labels, per-day pricing, and refund windows. Individual write-ups live in the <a href="/reviews/">reviews hub</a>.</p>
     </div>
     <div class="pros-cons">
-      ${cardsHtml || '<div class="empty-state">No product comparisons configured yet.</div>'}
+      ${cardsHtml || '<div class="empty-state coming-soon"><h2>Comparisons coming soon</h2><p>Live side-by-side tables will appear here after we publish product reviews. See the <a href="/reviews/">reviews hub</a>.</p></div>'}
     </div>
   </div>
 </section>`;

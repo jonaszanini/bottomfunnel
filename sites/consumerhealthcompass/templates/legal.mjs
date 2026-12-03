@@ -59,7 +59,9 @@ export function buildLegalPages({ siteConfig, categories }) {
       activeNav: 'about',
       bodyHtml: `
         <h2>Who We Are</h2>
-        <p>Consumer Health Compass is an independent consumer health publication operated by ${publisher} (${location}). Our goal is to help readers inspect supplement labels, understand serving sizes, and compare refund policies before talking with a healthcare provider.</p>
+        <p>Consumer Health Compass is an independent consumer health publication operated by ${publisher} (${location}). Pages are researched and published by the Consumer Health Compass Editorial Team. We do not list named physicians or invented credentials. Our goal is to help readers inspect supplement labels, understand serving sizes, and compare refund policies before talking with a healthcare provider.</p>
+        <h2>Editorial Policy</h2>
+        <p>Reviews describe publicly available labels, serving instructions, advertised prices, and refund terms. We do not claim that a supplement is a cure or treatment, and we do not invent statistics, star ratings, or customer reviews. Content is informational only and is not medical advice; consult a licensed professional. Affiliate links are disclosed before outbound offers. See the <a href="/reviews/">reviews hub</a> for current write-ups.</p>
         <h2>Our Four-Pillar Review Rubric</h2>
         <ul>
           <li><strong>Label Transparency:</strong> Whether active ingredients list exact milligram or microgram quantities instead of hiding inside proprietary blends.</li>
@@ -98,7 +100,7 @@ export function buildLegalPages({ siteConfig, categories }) {
         <h2>FTC Material Connection Disclosure</h2>
         <p>In accordance with Federal Trade Commission (FTC) guidelines (16 CFR Part 255), Consumer Health Compass discloses that we have financial relationships with certain supplement brands and affiliate networks referenced on this website.</p>
         <h2>How Outbound Links Work</h2>
-        <p>Links labeled "Check price", "Check Official Price", or "Visit Official Store" route through internal redirect pages (<code>/go/&lt;product-slug&gt;/</code>) to the official merchant checkout page. If you complete a purchase after clicking one of these links, ${publisher} may earn a referral commission at no additional cost to you.</p>
+        <p>Links labeled "Check current offer" or "Check current price" route through internal redirect pages (<code>/go/&lt;product-slug&gt;/</code>) to the merchant checkout page. If you complete a purchase after clicking one of these links, ${publisher} may earn a referral commission at no additional cost to you.</p>
         <h2>No Influence Over Ratings</h2>
         <p>Affiliate compensation does not buy favorable reviews or remove listed drawbacks. Every product page displays a prominent disclosure notice before the first affiliate link.</p>
       `,

@@ -1,4 +1,10 @@
-import { buildCanonicalUrl, escapeHtml, renderProductCard } from './helpers.mjs';
+import {
+  buildCanonicalUrl,
+  buildOrganizationSchema,
+  escapeHtml,
+  isPlaceholderProduct,
+  renderProductCard,
+} from './helpers.mjs';
 import { renderLayout } from './layout.mjs';
 
 const CATEGORY_ICONS = [
@@ -10,8 +16,9 @@ const CATEGORY_ICONS = [
 
 export function renderHomePage({ siteConfig, categories, products, comparisons }) {
   const categoriesMap = new Map(categories.map((c) => [c.slug, c]));
-  const featuredProducts = products.filter((p) => p.featured !== false);
-  const latestProducts = [...products].sort((a, b) =>
+  const liveProducts = products.filter((p) => !isPlaceholderProduct(p));
+  const featuredProducts = liveProducts.filter((p) => p.featured !== false);
+  const latestProducts = [...liveProducts].sort((a, b) =>
     String(b.last_reviewed).localeCompare(String(a.last_reviewed))
   );
 
@@ -19,7 +26,10 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
   const sampleBanner = hasSampleProducts
     ? `<div class="sample-banner" role="status">
   <div class="container">
-    <strong>Editorial Launch Preview:</strong> Sample product entries (${products.map((p) => escapeHtml(p.name)).join(', ')}) are clearly labeled placeholder examples used to verify layout, disclosures, and comparison structure. No clinical claims or real customer reviews are depicted.
+    <strong>Editorial Launch Preview:</strong> Sample product entries (${products
+      .filter((p) => p.is_sample)
+      .map((p) => escapeHtml(p.name))
+      .join(', ')}) are clearly labeled placeholder examples used to verify layout, disclosures, and comparison structure. No clinical claims or real customer reviews are depicted.
   </div>
 </div>`
     : '';
@@ -68,7 +78,10 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
     })
     .join('\n          ');
 
-  const primaryComparison = comparisons[0] || null;
+  const liveComparisons = comparisons.filter(
+    (comp) => !isPlaceholderProduct(comp.a) && !isPlaceholderProduct(comp.b)
+  );
+  const primaryComparison = liveComparisons[0] || null;
   const compareTeaserHtml = primaryComparison
     ? `<div class="panel">
   <p class="eyebrow">Side-by-Side Analysis</p>
@@ -117,8 +130,8 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
         </p>
 
         <div class="hero__cta-row">
-          <a href="#categories-section" class="btn btn-primary btn-lg">Explore Solutions &rarr;</a>
-          <a href="#featured-picks" class="btn btn-outline btn-lg">See Top Picks</a>
+          <a href="/reviews/" class="btn btn-primary btn-lg">Browse reviews</a>
+          <a href="#categories-section" class="btn btn-outline btn-lg">Explore categories</a>
         </div>
 
         <form class="hero-search" role="search" action="#featured-picks" onsubmit="return false;">
@@ -228,19 +241,26 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
     <div class="section-header">
       <p class="eyebrow">Benchmark Formulations</p>
       <h2>Featured Evaluated Solutions</h2>
-      <p>Each sample listing demonstrates our scoring rubric, daily serving breakdown, published refund terms, and transparent pricing.</p>
+      <p>Live write-ups will appear here after they pass our label, serving-cost, and refund-term checklist. Until then, see the <a href="/reviews/">reviews hub</a>.</p>
     </div>
 
     <div class="inline-disclosure">
-      <strong>Affiliate Disclosure:</strong> Outbound "View Official Offer" links route through our redirect pages to brand websites and may earn an affiliate commission at no extra cost to you. <a href="/affiliate-disclosure/">Read full disclosure</a>.
+      <strong>Affiliate Disclosure:</strong> Outbound "Check current offer" links route through our redirect pages to brand websites and may earn an affiliate commission at no extra cost to you. <a href="/affiliate-disclosure/">Read full disclosure</a>.
     </div>
 
-    <div class="product-grid">
+    ${
+      featuredProducts.length > 0
+        ? `<div class="product-grid">
       ${productCardsHtml}
     </div>
     <div class="empty-state" data-search-empty hidden>
       No product reviews matched your filter. Try clearing the search box or browse by <a href="#categories-section">health category</a>.
-    </div>
+    </div>`
+        : `<div class="empty-state coming-soon">
+      <h3>Live reviews coming soon</h3>
+      <p>We have not published a live product review yet. See the <a href="/reviews/">reviews hub</a> for our checklist and coming-soon placeholders.</p>
+    </div>`
+    }
   </div>
 </section>
 
@@ -350,7 +370,7 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
       <p class="eyebrow">Recent Updates</p>
       <h2>Latest Product Reviews</h2>
       <ul class="latest-list">
-        ${latestListHtml}
+        ${latestListHtml || '<li>No live reviews published yet. <a href="/reviews/">Open the reviews hub</a>.</li>'}
       </ul>
       <div class="cta-stack">
         <a class="text-link" href="/reviews/">View full review index &rarr;</a>
@@ -391,15 +411,7 @@ export function renderHomePage({ siteConfig, categories, products, comparisons }
 </section>`;
 
   const schemas = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: siteConfig.siteName,
-      url: siteConfig.siteUrl,
-      slogan: 'Clear guidance for better health decisions',
-      email: siteConfig.contactEmail,
-      logo: `${siteConfig.siteUrl}/assets/images/favicon.svg`,
-    },
+    buildOrganizationSchema(siteConfig),
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',

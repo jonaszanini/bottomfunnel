@@ -88,7 +88,7 @@ export function renderLayout({
       </nav>
 
       <div class="header-actions">
-        <a class="btn btn-primary btn-sm header-cta" href="/#featured-picks">See Top Picks &rarr;</a>
+        <a class="btn btn-primary btn-sm header-cta" href="/reviews/">Browse reviews</a>
         <button
           type="button"
           class="nav-toggle"

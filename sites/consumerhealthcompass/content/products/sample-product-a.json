@@ -5,6 +5,8 @@
   "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
   "category": "blood-sugar-support",
   "short_description": "Sample metabolic and daily glucose-routine capsule formula demonstrating label transparency and multi-bottle pricing breakdown.",
+  "seo_title": "Sample Formula Alpha Review | Consumer Health Compass",
+  "seo_description": "Placeholder layout for Sample Formula Alpha, not a live supplement review. See how we present labels, serving costs, and refund terms. Not medical advice.",
   "one_line_verdict": "Clear example of full milligram disclosure and a 60-day return policy, though single-bottle pricing carries higher per-day cost.",
   "featured": true,
   "image": {
@@ -30,7 +32,7 @@
     "Published 60-day return policy window in sample terms"
   ],
   "cons": [
-    "Only available through the sample official website rather than local pharmacies",
+    "Only available through the brand website in this sample setup rather than local pharmacies",
     "Single-bottle sample order includes standard shipping charges",
     "Requires consistent daily use alongside balanced nutrition and clinician guidance"
   ],
@@ -64,8 +66,8 @@
     "bundle_3": "$59 per bottle (3-pack sample)",
     "bundle_6": "$49 per bottle (6-pack sample)",
     "shipping_summary": "Free shipping on multi-bottle sample tiers; standard shipping applies to single-bottle orders.",
-    "refund_policy_details": "Sample 60-day return window from delivery date. Keep order confirmation details and review official return instructions before opening multiple bottles.",
-    "where_to_buy_summary": "Distributed directly through the brand's official online store rather than third-party marketplaces."
+    "refund_policy_details": "Sample 60-day return window from delivery date. Keep order confirmation details and review the published return instructions before opening multiple bottles.",
+    "where_to_buy_summary": "Distributed directly through the brand website rather than third-party marketplaces."
   },
   "affiliate_network": "clickbank",
   "affiliate_url": "https://example.com/sample-offer-a",
@@ -86,16 +88,16 @@
     "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
     "consult_note": "Consult a licensed physician before using any dietary supplement, especially if you take prescription medication, manage blood sugar, or are pregnant or nursing."
   },
-  "last_reviewed": "2026-12-01",
+  "last_reviewed": "2026-12-03",
   "reviewed_by": "Consumer Health Compass Editorial Team",
   "pages": {
     "review": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "bof": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "presell": {
       "enabled": true,
@@ -106,7 +108,7 @@
     "summary": "Sample Formula Alpha serves as our sample blood sugar support entry. It illustrates how Consumer Health Compass breaks down ingredient disclosure, daily serving counts, pricing tiers, and return rules without exaggerated claims.",
     "who_is_it_for": "Adults researching structured daily metabolic supplements who prefer transparent ingredient amounts to discuss with their healthcare provider.",
     "usage_notes": "Follow the sample label directions (two capsules daily with water and a meal) and avoid exceeding the stated daily serving.",
-    "bottom_line": "In this sample evaluation, transparent labeling and bundle flexibility score well, while single-bottle shipping costs make multi-month planning worth comparing first.",
+    "bottom_line": "In this sample layout, transparent labeling and bundle flexibility are shown as strengths, while single-bottle shipping costs make multi-month planning worth comparing first.",
     "presell_checklist": [
       {
         "heading": "1. Verify the Full Supplement Facts Panel",
@@ -117,7 +119,7 @@
         "body": "Look at the per-day price across 1-bottle, 3-bottle, and 6-bottle sample options including shipping."
       },
       {
-        "heading": "3. Confirm the Official Return Window",
+        "heading": "3. Confirm the Published Return Window",
         "body": "Review how returns are processed, whether opened bottles qualify, and keep your receipt email."
       },
       {
@@ -126,7 +128,7 @@
       },
       {
         "heading": "5. Order Only Through Authorized Checkout",
-        "body": "Use the official brand checkout so refund eligibility and batch freshness remain intact."
+        "body": "Use the brand checkout so refund eligibility and batch freshness remain intact."
       }
     ],
     "faq": [

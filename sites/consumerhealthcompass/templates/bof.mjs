@@ -2,6 +2,7 @@ import {
   buildBreadcrumbSchema,
   buildCanonicalUrl,
   escapeHtml,
+  isPlaceholderProduct,
   renderBreadcrumbs,
   renderTopComplianceBox,
 } from './helpers.mjs';
@@ -15,6 +16,7 @@ export function renderBofPage({ siteConfig, categories, product }) {
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
+    { label: 'Reviews', href: '/reviews/' },
     { label: `${product.name} Review`, href: `/${product.slug}/review/` },
     { label: 'Where to Buy & Best Price', href: pageUrl },
   ];
@@ -53,7 +55,7 @@ export function renderBofPage({ siteConfig, categories, product }) {
             <p style="font-size: 12.5px; color: var(--text-subtle); margin: 0;">${escapeHtml(product.price_notes.shipping_summary)}</p>
           </div>
           <div class="cta-stack" style="margin-top: 0;">
-            <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check Official Store Price &rarr;</a>
+            <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check current price &rarr;</a>
             <a class="btn btn-outline" href="/${escapeHtml(product.slug)}/review/">Read Full Evaluation</a>
           </div>
         </div>
@@ -148,7 +150,10 @@ export function renderBofPage({ siteConfig, categories, product }) {
 </section>`;
 
   const canonicalUrl = buildCanonicalUrl(siteConfig.siteUrl, pageUrl);
-  const robotsDirective = product.pages?.bof?.noindex ? 'noindex, follow' : 'index, follow';
+  const robotsDirective =
+    isPlaceholderProduct(product) || product.pages?.bof?.noindex
+      ? 'noindex, follow'
+      : 'index, follow';
 
   return renderLayout({
     siteConfig,
