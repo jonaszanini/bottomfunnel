@@ -64,9 +64,24 @@ function CopyField({ label, value }) {
     );
 }
 
-export default function Index({ conversions = [], postback = {} }) {
+export default function Index({ conversions = [], postback = {}, oauth = {} }) {
     return (
         <Layout title="Conversions">
+            {oauth.needs_reconnect && (
+                <div
+                    role="alert"
+                    className="mb-4 rounded-md border border-[var(--warningBorderColor)] bg-[var(--warningBackgroundColor)] px-3 py-3 text-sm text-[var(--warningColor)]"
+                >
+                    <p className="font-semibold">Data Manager access is missing</p>
+                    <p className="mt-1">{oauth.message}</p>
+                    <a
+                        href={oauth.connect_url || '/google-ads/connect'}
+                        className={`${quiet} mt-3 inline-flex`}
+                    >
+                        Reconnect Google Ads
+                    </a>
+                </div>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">

@@ -12,6 +12,10 @@ class AffiliateConversion extends Model
 {
     use HasFactory;
 
+    public const MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE = 'Refund stored. Google Ads Data Manager cannot retract conversions, so Flow Hub did not send anything to Google. Adjust this conversion in Google Ads manually.';
+
+    public const NEGATIVE_NEVER_UPLOADED_NOTE = 'Refund stored. The original conversion was never uploaded to Google Ads, so no Google-side adjustment is needed.';
+
     /**
      * @var array<string, mixed>
      */

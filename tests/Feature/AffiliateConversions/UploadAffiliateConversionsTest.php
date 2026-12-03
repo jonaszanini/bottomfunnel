@@ -5,6 +5,7 @@ namespace Tests\Feature\AffiliateConversions;
 use App\Enums\AffiliateConversionStatus;
 use App\Models\AffiliateConversion;
 use App\Models\GoogleAdsAccount;
+use App\Services\AffiliateConversions\DataManagerClickConversionUploader;
 use App\Services\AffiliateConversions\GoogleAdsClickConversionUploader;
 use App\Services\AffiliateConversions\UploadAffiliateConversions;
 use Illuminate\Console\Scheduling\Schedule;
@@ -176,6 +177,54 @@ class UploadAffiliateConversionsTest extends TestCase
         $result = app(UploadAffiliateConversions::class)->uploadOne($conversion);
 
         $this->assertSame(AffiliateConversionStatus::Skipped, $result->status);
+        Http::assertNothingSent();
+    }
+
+    public function test_does_not_send_refunds_to_google(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $conversion = AffiliateConversion::factory()->uploaded()->create([
+            'transaction_type' => 'refund',
+        ]);
+
+        $result = app(UploadAffiliateConversions::class)->uploadOne($conversion);
+
+        $this->assertSame(AffiliateConversionStatus::Flagged, $result->status);
+        $this->assertSame(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE, $result->last_error);
+        Http::assertNothingSent();
+    }
+
+    public function test_does_not_send_chargebacks_to_google(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $conversion = AffiliateConversion::factory()->uploaded()->create([
+            'transaction_type' => 'chargeback',
+        ]);
+
+        $result = app(UploadAffiliateConversions::class)->uploadOne($conversion);
+
+        $this->assertSame(AffiliateConversionStatus::Flagged, $result->status);
+        $this->assertSame(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE, $result->last_error);
+        Http::assertNothingSent();
+    }
+
+    public function test_data_manager_retract_does_not_call_google(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $conversion = AffiliateConversion::factory()->uploaded()->create([
+            'transaction_type' => 'refund',
+        ]);
+
+        $result = app(DataManagerClickConversionUploader::class)->retract($conversion);
+
+        $this->assertTrue($result->flagged);
+        $this->assertSame(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE, $result->flagReason);
         Http::assertNothingSent();
     }
 }

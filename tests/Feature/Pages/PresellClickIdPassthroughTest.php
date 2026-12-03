@@ -52,6 +52,10 @@ class PresellClickIdPassthroughTest extends TestCase
         $this->assertStringContainsString('url.searchParams.set("subid", ids.gclid)', $overlayHtml);
         $this->assertStringContainsString('gbraid:" + ids.gbraid', $overlayHtml);
         $this->assertStringContainsString('clickIdCookieDays = 90', $overlayHtml);
+        $this->assertStringNotContainsString('AW-8124855766', $overlayHtml);
+        $this->assertStringContainsString("gtag('config', 'AW-18535570891')", $overlayHtml);
+        $this->assertStringContainsString("var conversionSendTo = 'AW-18535570891/DRzLCLHElMQdEMu7uYZF'", $overlayHtml);
+        $this->assertDoesNotMatchRegularExpression('/var conversionSendTo = null/', $overlayHtml);
     }
 
     /**

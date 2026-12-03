@@ -133,7 +133,7 @@ class BuyGoodsPostbackTest extends TestCase
         $this->assertSame(AffiliateConversionStatus::Uploaded, $conversion->status);
     }
 
-    public function test_stores_refund_and_flags_when_data_manager_cannot_retract(): void
+    public function test_stores_refund_of_uploaded_sale_without_sending_to_google(): void
     {
         $this->get('/postback/buygoods/'.self::Token.'?order_id=BG-ref&amount=80&subid=gclid-ref&type=purchase')
             ->assertOk();
@@ -147,6 +147,42 @@ class BuyGoodsPostbackTest extends TestCase
         $this->assertSame(1, AffiliateConversion::query()->count());
         $this->assertSame('refund', $conversion->transaction_type);
         $this->assertSame(AffiliateConversionStatus::Flagged, $conversion->status);
-        $this->assertStringContainsString('does not support RETRACTION', (string) $conversion->last_error);
+        $this->assertSame(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE, $conversion->last_error);
+
+        $ingests = collect(Http::recorded())
+            ->filter(fn (array $pair) => $pair[0]->url() === 'https://datamanager.googleapis.com/v1/events:ingest');
+        $this->assertCount(1, $ingests);
+        $this->assertSame(110.4, $ingests->first()[0]->data()['events'][0]['conversionValue']);
+    }
+
+    public function test_stores_refund_without_prior_upload_without_sending_to_google(): void
+    {
+        $this->get('/postback/buygoods/'.self::Token.'?order_id=BG-ref-only&amount=80&subid=gclid-ref&type=refund')
+            ->assertOk();
+
+        $conversion = AffiliateConversion::query()->first();
+        $this->assertSame('refund', $conversion->transaction_type);
+        $this->assertSame(AffiliateConversionStatus::Refunded, $conversion->status);
+        $this->assertSame(AffiliateConversion::NEGATIVE_NEVER_UPLOADED_NOTE, $conversion->last_error);
+
+        Http::assertNotSent(fn ($request) => $request->url() === 'https://datamanager.googleapis.com/v1/events:ingest');
+    }
+
+    public function test_stores_chargeback_of_uploaded_sale_without_sending_to_google(): void
+    {
+        $this->get('/postback/buygoods/'.self::Token.'?order_id=BG-cgbk&amount=80&subid=gclid-cgbk&type=purchase')
+            ->assertOk();
+
+        $this->get('/postback/buygoods/'.self::Token.'?order_id=BG-cgbk&amount=80&subid=gclid-cgbk&type=chargeback')
+            ->assertOk();
+
+        $conversion = AffiliateConversion::query()->first();
+        $this->assertSame('chargeback', $conversion->transaction_type);
+        $this->assertSame(AffiliateConversionStatus::Flagged, $conversion->status);
+        $this->assertSame(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE, $conversion->last_error);
+
+        $ingests = collect(Http::recorded())
+            ->filter(fn (array $pair) => $pair[0]->url() === 'https://datamanager.googleapis.com/v1/events:ingest');
+        $this->assertCount(1, $ingests);
     }
 }

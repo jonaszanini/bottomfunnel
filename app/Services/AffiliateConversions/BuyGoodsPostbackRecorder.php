@@ -108,12 +108,8 @@ class BuyGoodsPostbackRecorder
 
     private function shouldAttemptUpload(AffiliateConversion $conversion): bool
     {
-        if ($conversion->status === AffiliateConversionStatus::Skipped) {
+        if ($conversion->isNegative() || $conversion->status === AffiliateConversionStatus::Skipped) {
             return false;
-        }
-
-        if ($conversion->isNegative()) {
-            return $conversion->uploaded_at !== null || $conversion->status === AffiliateConversionStatus::Received;
         }
 
         return in_array($conversion->status, [
@@ -134,11 +130,14 @@ class BuyGoodsPostbackRecorder
             return AffiliateConversionStatus::Skipped;
         }
 
-        if ($event === 'refund' && ! $wasUploaded) {
-            return AffiliateConversionStatus::Refunded;
-        }
-        if ($event === 'chargeback' && ! $wasUploaded) {
-            return AffiliateConversionStatus::Chargeback;
+        if ($event === 'refund' || $event === 'chargeback') {
+            if ($wasUploaded) {
+                return AffiliateConversionStatus::Flagged;
+            }
+
+            return $event === 'chargeback'
+                ? AffiliateConversionStatus::Chargeback
+                : AffiliateConversionStatus::Refunded;
         }
 
         return AffiliateConversionStatus::Received;
@@ -163,8 +162,11 @@ class BuyGoodsPostbackRecorder
         if ($status === AffiliateConversionStatus::Skipped) {
             return 'No gclid, gbraid, or wbraid on this postback.';
         }
+        if ($status === AffiliateConversionStatus::Flagged && $wasUploaded) {
+            return AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE;
+        }
         if (in_array($status, [AffiliateConversionStatus::Refunded, AffiliateConversionStatus::Chargeback], true) && ! $wasUploaded) {
-            return 'Refund stored; the original conversion was never uploaded to Google Ads.';
+            return AffiliateConversion::NEGATIVE_NEVER_UPLOADED_NOTE;
         }
 
         return null;

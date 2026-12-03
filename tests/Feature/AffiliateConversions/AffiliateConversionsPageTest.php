@@ -68,6 +68,44 @@ class AffiliateConversionsPageTest extends TestCase
                     && str_contains($url, 'order_id={ORDERID}')
                     && str_contains($url, 'type=purchase'))
                 ->where('postback.refund_url', fn (string $url) => str_contains($url, 'type=refund'))
+                ->where('oauth.needs_reconnect', true)
+                ->where('oauth.has_datamanager_scope', false)
+                ->where('oauth.connect_url', route('google.connect'))
+            );
+    }
+
+    public function test_page_warns_when_google_ads_account_lacks_datamanager_scope(): void
+    {
+        $this->actingAs($this->user)
+            ->get('/conversions')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Conversions/Index')
+                ->where('oauth.needs_reconnect', true)
+                ->where('oauth.has_datamanager_scope', false)
+                ->where('oauth.connect_url', route('google.connect'))
+                ->where('oauth.message', fn (?string $message) => is_string($message) && str_contains($message, 'Data Manager'))
+            );
+    }
+
+    public function test_page_hides_datamanager_warning_when_scope_is_granted(): void
+    {
+        GoogleAdsAccount::query()->where('customer_id', '8124855766')->first()?->update([
+            'oauth_scopes' => [
+                'https://www.googleapis.com/auth/adwords',
+                'https://www.googleapis.com/auth/datamanager',
+                'https://www.googleapis.com/auth/userinfo.email',
+            ],
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/conversions')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Conversions/Index')
+                ->where('oauth.needs_reconnect', false)
+                ->where('oauth.has_datamanager_scope', true)
+                ->where('oauth.message', null)
             );
     }
 
@@ -95,5 +133,26 @@ class AffiliateConversionsPageTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(AffiliateConversionStatus::Uploaded, $conversion->fresh()->status);
+    }
+
+    public function test_retry_does_not_send_refunds_to_google(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $conversion = AffiliateConversion::factory()->uploaded()->create([
+            'transaction_type' => 'refund',
+            'status' => AffiliateConversionStatus::Flagged,
+            'last_error' => AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE,
+        ]);
+
+        $this->actingAs($this->user)
+            ->from('/conversions')
+            ->post('/affiliate-conversions/'.$conversion->id.'/retry')
+            ->assertRedirect('/conversions')
+            ->assertSessionHas('error', AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE);
+
+        $this->assertSame(AffiliateConversionStatus::Flagged, $conversion->fresh()->status);
+        Http::assertNothingSent();
     }
 }

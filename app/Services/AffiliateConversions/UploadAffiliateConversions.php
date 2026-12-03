@@ -69,13 +69,19 @@ class UploadAffiliateConversions
             return $conversion;
         }
 
-        if ($conversion->isNegative() && $conversion->uploaded_at === null) {
-            $status = $conversion->transaction_type === 'chargeback'
-                ? AffiliateConversionStatus::Chargeback
-                : AffiliateConversionStatus::Refunded;
+        if ($conversion->isNegative()) {
+            $status = AffiliateConversionStatus::Flagged;
+            $note = AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE;
+            if ($conversion->uploaded_at === null) {
+                $status = $conversion->transaction_type === 'chargeback'
+                    ? AffiliateConversionStatus::Chargeback
+                    : AffiliateConversionStatus::Refunded;
+                $note = AffiliateConversion::NEGATIVE_NEVER_UPLOADED_NOTE;
+            }
+
             $conversion->update([
                 'status' => $status,
-                'last_error' => 'Refund stored; the original conversion was never uploaded to Google Ads.',
+                'last_error' => $note,
             ]);
 
             return $conversion;
@@ -89,9 +95,7 @@ class UploadAffiliateConversions
         $conversion->refresh();
 
         try {
-            $result = $conversion->isNegative()
-                ? $this->uploader->retract($conversion)
-                : $this->uploader->upload($conversion);
+            $result = $this->uploader->upload($conversion);
         } catch (Throwable $exception) {
             $conversion->update([
                 'status' => AffiliateConversionStatus::Failed,
@@ -115,18 +119,6 @@ class UploadAffiliateConversions
             $conversion->update([
                 'status' => AffiliateConversionStatus::Failed,
                 'last_error' => $result->error,
-            ]);
-
-            return $conversion;
-        }
-
-        if ($conversion->isNegative()) {
-            $conversion->update([
-                'status' => $conversion->transaction_type === 'chargeback'
-                    ? AffiliateConversionStatus::Chargeback
-                    : AffiliateConversionStatus::Refunded,
-                'last_error' => null,
-                'uploaded_at' => now(),
             ]);
 
             return $conversion;

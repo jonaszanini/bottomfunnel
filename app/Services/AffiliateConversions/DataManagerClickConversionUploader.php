@@ -27,15 +27,7 @@ class DataManagerClickConversionUploader implements ClickConversionUploader
 
     public function retract(AffiliateConversion $conversion): ClickConversionUploadResult
     {
-        $result = $this->ingest($conversion, 0.0);
-        if (! $result->ok) {
-            return $result;
-        }
-
-        return ClickConversionUploadResult::flagged(
-            'Data Manager API does not support RETRACTION; conversion value was restated to 0. The conversion count is unchanged.',
-            $result->requestId,
-        );
+        return ClickConversionUploadResult::flagged(AffiliateConversion::MANUAL_GOOGLE_ADS_ADJUSTMENT_NOTE);
     }
 
     private function ingest(AffiliateConversion $conversion, float $value): ClickConversionUploadResult

@@ -20,6 +20,7 @@ class GoogleAdsAccountFactory extends Factory
             'refresh_token' => '1//fake-refresh-token-for-testing',
             'name' => fake()->company().' Ads Account',
             'status' => 'linked',
+            'oauth_scopes' => null,
             'is_default' => false,
         ];
     }
@@ -28,6 +29,17 @@ class GoogleAdsAccountFactory extends Factory
     {
         return $this->state(fn () => [
             'is_default' => true,
+        ]);
+    }
+
+    public function withDataManagerScope(): static
+    {
+        return $this->state(fn () => [
+            'oauth_scopes' => [
+                'https://www.googleapis.com/auth/adwords',
+                'https://www.googleapis.com/auth/datamanager',
+                'https://www.googleapis.com/auth/userinfo.email',
+            ],
         ]);
     }
 }

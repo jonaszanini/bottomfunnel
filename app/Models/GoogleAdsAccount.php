@@ -17,6 +17,7 @@ class GoogleAdsAccount extends Model
         'refresh_token',
         'name',
         'email',
+        'oauth_scopes',
         'status',
         'is_default',
     ];
@@ -29,8 +30,16 @@ class GoogleAdsAccount extends Model
     {
         return [
             'refresh_token' => 'encrypted',
+            'oauth_scopes' => 'array',
             'is_default' => 'boolean',
         ];
+    }
+
+    public function hasDataManagerScope(): bool
+    {
+        $scopes = is_array($this->oauth_scopes) ? $this->oauth_scopes : [];
+
+        return in_array(GoogleAdsClient::DATA_MANAGER_SCOPE, $scopes, true);
     }
 
     public function conversionActions(): HasMany
