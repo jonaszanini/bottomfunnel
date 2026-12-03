@@ -3,6 +3,8 @@
 namespace App\Services\Pages;
 
 use App\Services\Pages\Cloner\PageCrawlerService;
+use DOMDocument;
+use DOMElement;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -22,6 +24,10 @@ class PresellImageAssetService
 
     public const MAX_SVG_BYTES = 24576;
 
+    public const MAX_IMAGES = 40;
+
+    public const MAX_DOWNLOAD_SECONDS = 25.0;
+
     public function __construct(
         protected PageCrawlerService $crawler,
     ) {}
@@ -29,7 +35,7 @@ class PresellImageAssetService
     /**
      * Download images referenced by HTML, convert/compress them, rewrite URLs, and add lazy-loading.
      *
-     * @return array{html: string, files: array<string, string>}
+     * @return array{html: string, files: array<string, string>, warning: ?string}
      */
     public function materialize(string $html, bool $inline, ?string $urlPrefix = null): array
     {
@@ -38,8 +44,17 @@ class PresellImageAssetService
         $replacements = [];
         $droppedCssUrls = [];
         $index = 1;
+        $attempted = 0;
+        $started = $this->now();
+        $hitBudget = false;
 
         foreach ($urls as $url) {
+            if ($attempted >= self::MAX_IMAGES || ($this->now() - $started) >= self::MAX_DOWNLOAD_SECONDS) {
+                $hitBudget = true;
+                break;
+            }
+            $attempted++;
+
             $fetched = $this->fetchImage(html_entity_decode($url, ENT_QUOTES | ENT_HTML5));
             if ($fetched === null) {
                 continue;
@@ -47,14 +62,26 @@ class PresellImageAssetService
 
             [$bytes, $mime] = $fetched;
             $path = (string) parse_url(html_entity_decode($url, ENT_QUOTES | ENT_HTML5), PHP_URL_PATH);
-            if ((str_contains($mime, 'svg') || str_ends_with(strtolower($path), '.svg'))
-                && strlen($bytes) > self::MAX_SVG_BYTES) {
+            $isSvg = str_contains($mime, 'svg') || str_ends_with(strtolower($path), '.svg');
+            if ($isSvg && strlen($bytes) > self::MAX_SVG_BYTES) {
                 $droppedCssUrls[] = $url;
 
                 continue;
             }
 
-            $processed = $this->convertOrCompress($bytes, $mime);
+            if ($isSvg) {
+                $cleanSvg = $this->sanitizeSvg($bytes);
+                if ($cleanSvg === null) {
+                    continue;
+                }
+                $processed = [
+                    'bytes' => $cleanSvg,
+                    'mime' => 'image/svg+xml',
+                    'extension' => 'svg',
+                ];
+            } else {
+                $processed = $this->convertOrCompress($bytes, $mime);
+            }
             $outBytes = $processed['bytes'];
             $extension = $processed['extension'];
             $outMime = $processed['mime'];
@@ -85,9 +112,15 @@ class PresellImageAssetService
 
         $html = $this->applyLazyLoading($html);
 
+        $warning = null;
+        if ($hitBudget) {
+            $warning = 'Stopped downloading images after '.self::MAX_IMAGES.' files or '.((int) self::MAX_DOWNLOAD_SECONDS).' seconds. Remaining images still use the original vendor URLs.';
+        }
+
         return [
             'html' => $html,
             'files' => $files,
+            'warning' => $warning,
         ];
     }
 
@@ -220,7 +253,12 @@ class PresellImageAssetService
     {
         $mime = strtolower(trim(explode(';', $mime)[0]));
         if ($mime === 'image/svg+xml' || $mime === 'image/svg') {
-            return ['bytes' => $bytes, 'mime' => 'image/svg+xml', 'extension' => 'svg'];
+            $clean = $this->sanitizeSvg($bytes);
+            if ($clean === null) {
+                return ['bytes' => '', 'mime' => 'image/svg+xml', 'extension' => 'svg'];
+            }
+
+            return ['bytes' => $clean, 'mime' => 'image/svg+xml', 'extension' => 'svg'];
         }
         if ($mime === 'image/gif') {
             return ['bytes' => $bytes, 'mime' => 'image/gif', 'extension' => 'gif'];
@@ -371,6 +409,119 @@ class PresellImageAssetService
         }
 
         return rtrim(str_replace('\\', '/', $urlPrefix), '/').'/'.$relative;
+    }
+
+    /**
+     * Strip active content from a vendor SVG. Returns null when the document cannot be parsed.
+     */
+    public function sanitizeSvg(string $bytes): ?string
+    {
+        $bytes = preg_replace('/^\xEF\xBB\xBF/', '', $bytes) ?? $bytes;
+        $bytes = trim($bytes);
+        if ($bytes === '') {
+            return null;
+        }
+
+        $dom = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadXML($bytes, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if ($loaded !== true || $dom->documentElement === null) {
+            return null;
+        }
+
+        if (strtolower($dom->documentElement->localName) !== 'svg') {
+            return null;
+        }
+
+        $elements = [];
+        foreach ($dom->getElementsByTagName('*') as $node) {
+            if ($node instanceof DOMElement) {
+                $elements[] = $node;
+            }
+        }
+
+        $removeElements = [];
+        foreach ($elements as $el) {
+            $tag = strtolower($el->localName);
+            if (in_array($tag, ['script', 'foreignobject', 'iframe', 'embed', 'object'], true)) {
+                $removeElements[] = $el;
+
+                continue;
+            }
+
+            if (! $el->hasAttributes()) {
+                continue;
+            }
+
+            $removeAttrs = [];
+            $unsafeUse = false;
+            foreach (iterator_to_array($el->attributes) as $attr) {
+                $attrName = strtolower($attr->name);
+                $localName = strtolower($attr->localName);
+                if (str_starts_with($attrName, 'on') || str_starts_with($localName, 'on')) {
+                    $removeAttrs[] = $attr;
+
+                    continue;
+                }
+                if ($localName !== 'href' && $attrName !== 'href' && $attrName !== 'xlink:href') {
+                    continue;
+                }
+                if ($this->isSafeSvgHref($attr->value)) {
+                    continue;
+                }
+                $removeAttrs[] = $attr;
+                if ($tag === 'use') {
+                    $unsafeUse = true;
+                }
+            }
+
+            foreach ($removeAttrs as $attr) {
+                if ($attr->namespaceURI) {
+                    $el->removeAttributeNS($attr->namespaceURI, $attr->localName);
+                } else {
+                    $el->removeAttribute($attr->name);
+                }
+            }
+
+            if ($unsafeUse) {
+                $removeElements[] = $el;
+            }
+        }
+
+        foreach ($removeElements as $el) {
+            $el->parentNode?->removeChild($el);
+        }
+
+        $out = $dom->saveXML($dom->documentElement);
+        if (! is_string($out) || $out === '') {
+            return null;
+        }
+        if (preg_match('/<script[\s>]/i', $out) === 1) {
+            return null;
+        }
+
+        return $out;
+    }
+
+    protected function isSafeSvgHref(string $value): bool
+    {
+        $value = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5));
+        if ($value === '') {
+            return false;
+        }
+        if (str_starts_with($value, '#')) {
+            return true;
+        }
+
+        return str_starts_with(strtolower($value), 'data:image');
+    }
+
+    protected function now(): float
+    {
+        return microtime(true);
     }
 
     public function applyLazyLoading(string $html, int $skip = self::ABOVE_FOLD_IMAGES): string

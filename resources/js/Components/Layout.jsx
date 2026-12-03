@@ -79,6 +79,17 @@ export default function Layout({ title, children }) {
                             <span>{flash.error}</span>
                         </div>
                     )}
+                    {flash?.warning && (
+                        <div
+                            role="status"
+                            className="mb-4 rounded-lg border border-[var(--warningBorderColor)] bg-[var(--warningBackgroundColor)] px-4 py-3 text-sm text-[var(--warningColor)] shadow-2xs flex items-center gap-2"
+                        >
+                            <svg className="w-5 h-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.334-.213 2.986-1.742 2.986H3.48c-1.53 0-2.493-1.652-1.743-2.986l6.52-11.59zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V7a1 1 0 00-1-1z" clipRule="evenodd" />
+                            </svg>
+                            <span>{flash.warning}</span>
+                        </div>
+                    )}
                     {children}
                 </main>
             </div>

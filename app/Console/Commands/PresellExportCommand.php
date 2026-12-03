@@ -79,6 +79,10 @@ class PresellExportCommand extends Command
         if (is_string($warning) && $warning !== '') {
             $this->warn($warning);
         }
+        $assetWarning = $bundle['warning'] ?? null;
+        if (is_string($assetWarning) && $assetWarning !== '') {
+            $this->warn($assetWarning);
+        }
 
         if (str_ends_with(strtolower($out), '.zip')) {
             $parent = dirname($out);

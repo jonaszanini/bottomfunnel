@@ -25,17 +25,19 @@ class PresellExportService
      * Compile a variation into either a ZIP-ready file map (default) or a single inlined HTML file.
      *
      * @param  array<string, mixed>  $variation
-     * @return array{html: string, files: array<string, string>, inline: bool}
+     * @return array{html: string, files: array<string, string>, inline: bool, warning: ?string}
      */
     public function build(array $variation, bool $inlineImages = false, ?string $urlPrefix = null): array
     {
         $backgroundHtml = (string) ($variation['backgroundHtml'] ?? '');
         $files = [];
+        $warning = null;
 
         if ($backgroundHtml !== '') {
             $materialized = $this->images->materialize($backgroundHtml, $inlineImages, $urlPrefix);
             $variation['backgroundHtml'] = $materialized['html'];
             $files = $materialized['files'];
+            $warning = $materialized['warning'] ?? null;
 
             if (! $inlineImages) {
                 $variation['backgroundFrameSrc'] = $this->backgroundFrameSrc($urlPrefix);
@@ -54,6 +56,7 @@ class PresellExportService
             'html' => $html,
             'files' => $files,
             'inline' => $inlineImages,
+            'warning' => $warning,
         ];
     }
 
@@ -89,7 +92,7 @@ class PresellExportService
      * that references them via public /storage URLs.
      *
      * @param  array<string, mixed>  $variation
-     * @return array{html: string, files: array<string, string>, inline: bool}
+     * @return array{html: string, files: array<string, string>, inline: bool, warning: ?string}
      */
     public function persistForPage(Page $page, array $variation): array
     {

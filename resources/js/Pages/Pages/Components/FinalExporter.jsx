@@ -29,6 +29,7 @@ export default function FinalExporter({
     const [copied, setCopied] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [inlineImages, setInlineImages] = useState(false);
+    const [assetWarning, setAssetWarning] = useState('');
     const [showSaveModal, setShowSaveModal] = useState(false);
     const [saveForm, setSaveForm] = useState({
         name: `${productName} Presell (${variation.id.toUpperCase()})`,
@@ -68,6 +69,8 @@ export default function FinalExporter({
             if (!response.ok) {
                 throw new Error('Export failed.');
             }
+            const warning = response.headers.get('X-Presell-Warning');
+            setAssetWarning(warning && warning.trim() !== '' ? warning.trim() : '');
             const blob = await response.blob();
             const disposition = response.headers.get('Content-Disposition') || '';
             const match = disposition.match(/filename="?([^"]+)"?/i);
@@ -195,6 +198,18 @@ export default function FinalExporter({
                     </Link>
                 </div>
             </div>
+
+            {assetWarning ? (
+                <div
+                    role="status"
+                    className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-100 flex items-start gap-3 shadow-xs w-full min-w-0 overflow-hidden"
+                >
+                    <svg className="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.334-.213 2.986-1.742 2.986H3.48c-1.53 0-2.493-1.652-1.743-2.986l6.52-11.59zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V7a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{assetWarning}</span>
+                </div>
+            ) : null}
 
             {/* View Mode Bar: Preview vs Code + Viewport Toggles */}
             <div className="rounded-xl border border-theme bg-theme-surface p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3">

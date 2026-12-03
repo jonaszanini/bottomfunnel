@@ -418,8 +418,11 @@ class PageController extends Controller
         }
 
         $html = $data['html'] ?? '';
+        $assetWarning = null;
         if (! empty($data['variation']) && ! $inlineImages && $this->variationHasFileAssets($data['variation'])) {
-            $html = $exporter->persistForPage($page, $data['variation'])['html'];
+            $bundle = $exporter->persistForPage($page, $data['variation']);
+            $html = $bundle['html'];
+            $assetWarning = $bundle['warning'] ?? null;
         } elseif ($html === '' && ! empty($data['variation'])) {
             $html = $compiler->compile($data['variation']);
         }
@@ -427,8 +430,12 @@ class PageController extends Controller
         $page->update(['html' => $html]);
 
         $verb = $pageId ? 'updated' : 'saved';
+        $redirect = redirect()->route('pages.index')->with('success', "Presell page '{$page->name}' {$verb} successfully.");
+        if (is_string($assetWarning) && $assetWarning !== '') {
+            $redirect->with('warning', $assetWarning);
+        }
 
-        return redirect()->route('pages.index')->with('success', "Presell page '{$page->name}' {$verb} successfully.");
+        return $redirect;
     }
 
     /**
@@ -471,17 +478,23 @@ class PageController extends Controller
             $bundle = $exporter->build($variation, $inlineImages);
             $filename = $exporter->downloadFilename($variation, $inlineImages);
 
-            if ($inlineImages) {
-                return response($bundle['html'], 200, [
-                    'Content-Type' => 'text/html; charset=UTF-8',
-                    'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-                ]);
+            $headers = [
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            ];
+            $warning = $bundle['warning'] ?? null;
+            if (is_string($warning) && $warning !== '') {
+                $headers['X-Presell-Warning'] = $warning;
             }
 
-            return response($exporter->zip($bundle['files']), 200, [
-                'Content-Type' => 'application/zip',
-                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-            ]);
+            if ($inlineImages) {
+                $headers['Content-Type'] = 'text/html; charset=UTF-8';
+
+                return response($bundle['html'], 200, $headers);
+            }
+
+            $headers['Content-Type'] = 'application/zip';
+
+            return response($exporter->zip($bundle['files']), 200, $headers);
         }
 
         $html = $request->input('html');

@@ -604,6 +604,8 @@ HTML;
 
     protected function backgroundSrcdoc(string $fragment): string
     {
+        $fragment = $this->sanitizer->stripScriptsAndEventHandlers($fragment);
+
         return <<<HTML
 <!DOCTYPE html>
 <html>
