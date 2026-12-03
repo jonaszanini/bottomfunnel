@@ -75,7 +75,11 @@ class CookiePopupClassicPresellTest extends TestCase
             $this->assertStringContainsString('aria-hidden="true"', $html);
             $this->assertStringContainsString('click_layer', $html);
             $this->assertStringContainsString('https://herpafend.com/news-research?aff_id=157358', $html);
-            $this->assertStringContainsString('<!-- AW-8124855766 -->', $html);
+            $this->assertStringContainsString('https://www.googletagmanager.com/gtag/js?id=AW-8124855766', $html);
+            $this->assertMatchesRegularExpression("/gtag\\('config',\\s*'AW-8124855766'\\)/", $html);
+            $this->assertStringContainsString('<iframe', $html);
+            $this->assertMatchesRegularExpression('/<iframe[^>]*srcdoc=/i', $html);
+            $this->assertMatchesRegularExpression('/<iframe[^>]*sandbox=""/i', $html);
             $this->assertStringContainsString('We use cookies to improve your experience', $html);
             $this->assertStringContainsString('Accept', $html);
             $this->assertStringContainsString('Continue', $html);
@@ -239,13 +243,70 @@ class CookiePopupClassicPresellTest extends TestCase
         $this->assertStringContainsString('blur(8px)', $response->json('variations.0.compiledHtml'));
     }
 
+    public function test_vendor_css_in_cloned_background_does_not_hide_popup_or_click_layer(): void
+    {
+        Http::fake([
+            'herpafend.com/*' => Http::response($this->vendorSalesHtml(), 200),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+            'backgroundMode' => 'html',
+        ]);
+
+        $response->assertOk();
+        $html = $response->json('variations.0.compiledHtml');
+
+        $this->assertStringContainsString('body{overflow:hidden;font-size:40px} a{display:none} *{visibility:hidden}', $html);
+        $this->assertMatchesRegularExpression('/<iframe[^>]*sandbox=""/i', $html);
+
+        $parentHtml = preg_replace('/<iframe\b[^>]*>.*?<\/iframe>/is', '', $html) ?? '';
+        $this->assertStringContainsString('cookie_modal', $parentHtml);
+        $this->assertStringContainsString('click_layer', $parentHtml);
+        $this->assertStringContainsString('Accept', $parentHtml);
+        $this->assertStringContainsString('Continue', $parentHtml);
+        $this->assertStringNotContainsString('body{overflow:hidden;font-size:40px} a{display:none} *{visibility:hidden}', $parentHtml);
+        $this->assertStringNotContainsString('allow-scripts', $html);
+    }
+
+    public function test_bare_google_action_send_to_fires_on_outbound_click(): void
+    {
+        Http::fake([
+            'herpafend.com/*' => Http::response($this->vendorSalesHtml(), 200),
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson('/pages/generate-variations', [
+            'strategyType' => 'cookie_popup',
+            'productName' => 'Herpafend',
+            'language' => 'en',
+            'affiliateUrl' => 'https://herpafend.com/news-research?aff_id=157358',
+            'googleGlobalTag' => 'AW-8124855766',
+            'googleActionTag' => 'AW-8124855766/abcLabel',
+            'backgroundMode' => 'html',
+        ]);
+
+        $response->assertOk();
+        $html = $response->json('variations.0.compiledHtml');
+        $headSection = explode('</head>', $html)[0];
+
+        $this->assertStringContainsString('https://www.googletagmanager.com/gtag/js?id=AW-8124855766', $html);
+        $this->assertStringContainsString('AW-8124855766/abcLabel', $html);
+        $this->assertStringContainsString('gtag("event", "conversion"', $html);
+        $this->assertStringContainsString('send_to: conversionSendTo', $html);
+        $this->assertStringContainsString('data-outbound', $html);
+        $this->assertStringNotContainsString('AW-8124855766/abcLabel', $headSection);
+    }
+
     private function vendorSalesHtml(): string
     {
         return <<<'HTML'
 <!DOCTYPE html>
 <html>
 <head>
-    <style>body { background: #fff; color: #111; }</style>
+    <style>body { background: #fff; color: #111; } body{overflow:hidden;font-size:40px} a{display:none} *{visibility:hidden}</style>
     <script>window.vendorTracker = true;</script>
     <meta http-equiv="refresh" content="0;url=https://evil.example">
 </head>

@@ -126,8 +126,10 @@ class PresellCompilerEngine
         // Build Inline CSS
         $css = $this->buildInlineCss($p, $primaryColor, $accentColor, $bgColor, $surfaceColor, $textColor, $mutedColor, $fontStack, $radius);
 
+        $conversionSendTo = $this->extractGoogleSendTo($googleActionTag);
+
         // Build Client Vanilla JavaScript (Countdown, Outbound Attribution, Exit Intent, Modal Handling)
-        $js = $this->buildVanillaJs($p, $affiliateUrl, $timerMinutes, $behaviorType, $strategyType);
+        $js = $this->buildVanillaJs($p, $affiliateUrl, $timerMinutes, $behaviorType, $strategyType, $conversionSendTo);
 
         // Build SEO Tags if enabled
         $seoTags = '';
@@ -177,7 +179,7 @@ HTML;
             $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$this->embedHeadSnippet($googleGlobalTag);
         }
 
-        if ($googleActionTag !== '') {
+        if ($googleActionTag !== '' && $conversionSendTo === '') {
             $headTracking = ($headTracking !== '' ? $headTracking."\n" : '').$this->embedHeadSnippet($googleActionTag);
         }
 
@@ -445,7 +447,7 @@ HTML;
         $clickLayer = '<a class="'.$p.'click_layer" href="'.$safeAffiliate.'" data-outbound="1" aria-label="Continue"></a>';
 
         if (trim($backgroundHtml) !== '') {
-            return $clickLayer.$this->wrapBlurredBackground($p, $backgroundHtml);
+            return $clickLayer.$this->wrapBlurredBackground($p, $backgroundHtml, true);
         }
 
         $featureList = '';
@@ -494,7 +496,7 @@ HTML;
 </main>
 HTML;
 
-        return $clickLayer.$this->wrapBlurredBackground($p, $fallback);
+        return $clickLayer.$this->wrapBlurredBackground($p, $fallback, false);
     }
 
     protected function embedHeadSnippet(string $snippet): string
@@ -508,11 +510,60 @@ HTML;
             return $snippet;
         }
 
+        if ($this->isGoogleGlobalTagId($snippet)) {
+            return $this->buildGtagGlobalSnippet($snippet);
+        }
+
         return '<!-- '.e($snippet).' -->';
     }
 
-    protected function wrapBlurredBackground(string $p, string $backgroundHtml): string
+    protected function isGoogleGlobalTagId(string $snippet): bool
     {
+        return preg_match('/^(AW|G|GT|DC)-[A-Za-z0-9]+$/', $snippet) === 1;
+    }
+
+    protected function isGoogleSendTo(string $snippet): bool
+    {
+        return preg_match('/^(AW|G|GT|DC)-[A-Za-z0-9]+\/[A-Za-z0-9_-]+$/', $snippet) === 1;
+    }
+
+    protected function extractGoogleSendTo(string $snippet): string
+    {
+        $snippet = trim($snippet);
+
+        return $this->isGoogleSendTo($snippet) ? $snippet : '';
+    }
+
+    protected function buildGtagGlobalSnippet(string $id): string
+    {
+        $safeId = e($id);
+
+        return <<<HTML
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={$safeId}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '{$safeId}');
+</script>
+HTML;
+    }
+
+    protected function wrapBlurredBackground(string $p, string $backgroundHtml, bool $isolateVendorCss = false): string
+    {
+        if ($isolateVendorCss) {
+            $srcdoc = $this->backgroundSrcdoc($backgroundHtml);
+            $escaped = htmlspecialchars($srcdoc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+            return <<<HTML
+<div class="{$p}background" aria-hidden="true">
+    <iframe class="{$p}background_frame" srcdoc="{$escaped}" sandbox="" tabindex="-1" title=""></iframe>
+</div>
+<div class="{$p}background_dim" aria-hidden="true"></div>
+HTML;
+        }
+
         return <<<HTML
 <div class="{$p}background" aria-hidden="true">
     <div class="{$p}background_inner">
@@ -520,6 +571,23 @@ HTML;
     </div>
 </div>
 <div class="{$p}background_dim" aria-hidden="true"></div>
+HTML;
+    }
+
+    protected function backgroundSrcdoc(string $fragment): string
+    {
+        return <<<HTML
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;background:#fff}</style>
+</head>
+<body>
+{$fragment}
+</body>
+</html>
 HTML;
     }
 
@@ -796,6 +864,7 @@ body.{$p}body{font-family:{$font};background-color:{$bg};color:{$text};line-heig
 body.{$p}body{overflow-x:hidden;max-width:100%}
 .{$p}background{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;filter:blur(8px);-webkit-filter:blur(8px);transform:scale(1.04);transform-origin:center top}
 .{$p}background_inner{min-height:100%;width:100%;pointer-events:none}
+.{$p}background_frame{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .{$p}background_dim{position:fixed;inset:0;z-index:2;background:rgba(15,23,42,.5);pointer-events:none}
 .{$p}click_layer{position:fixed;inset:0;z-index:3;background:transparent;cursor:pointer;display:block;text-decoration:none}
 .{$p}modal_overlay.{$p}popup_center,.{$p}modal_overlay.{$p}popup_bottom,.{$p}modal_overlay.{$p}popup_topright{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;z-index:4;padding:12px}
@@ -819,14 +888,17 @@ CSS;
         string $affiliateUrl,
         int $timerMinutes,
         string $behavior,
-        string $strategy
+        string $strategy,
+        string $conversionSendTo = ''
     ): string {
         $encodedUrl = json_encode($affiliateUrl, JSON_UNESCAPED_SLASHES);
+        $encodedSendTo = json_encode($conversionSendTo !== '' ? $conversionSendTo : null, JSON_UNESCAPED_SLASHES);
         $totalSeconds = $timerMinutes * 60;
 
         return <<<JS
 (function() {
     var rawAffiliateUrl = {$encodedUrl};
+    var conversionSendTo = {$encodedSendTo};
     var timerKey = "{$p}t_" + window.location.pathname.replace(/[^a-zA-Z0-9]/g, "");
     var totalSeconds = {$totalSeconds};
 
@@ -848,10 +920,35 @@ CSS;
         }
     }
 
+    function fireConversionThen(callback) {
+        var finished = false;
+        var done = function() {
+            if (finished) return;
+            finished = true;
+            callback();
+        };
+        if (!conversionSendTo || typeof window.gtag !== "function") {
+            done();
+            return;
+        }
+        try {
+            window.gtag("event", "conversion", {
+                send_to: conversionSendTo,
+                event_callback: done,
+                event_timeout: 2000
+            });
+            setTimeout(done, 2000);
+        } catch (err) {
+            done();
+        }
+    }
+
     function navigateOutbound(customUrl) {
         var destination = getAttributedUrl(customUrl || rawAffiliateUrl);
         if (destination && destination !== "#") {
-            window.location.href = destination;
+            fireConversionThen(function() {
+                window.location.href = destination;
+            });
         }
     }
 
