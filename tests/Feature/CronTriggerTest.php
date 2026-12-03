@@ -101,5 +101,10 @@ class CronTriggerTest extends TestCase
             $commands->contains(fn ($cmd) => str_contains($cmd, 'queue:work')),
             'queue:work is not registered in the scheduler.'
         );
+
+        $queueEvent = $events->first(fn ($event) => is_string($event->command) && str_contains($event->command, 'queue:work'));
+        $this->assertNotNull($queueEvent, 'queue:work scheduled event was not found.');
+        $this->assertTrue($queueEvent->withoutOverlapping);
+        $this->assertSame(2, $queueEvent->expiresAt);
     }
 }

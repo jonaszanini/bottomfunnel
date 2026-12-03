@@ -9,11 +9,48 @@ import FinalExporter from './Components/FinalExporter';
 import SavedPagesTable from './Components/SavedPagesTable';
 import PageClonerWizard from './Components/PageClonerWizard';
 
+const GENERATION_QUEUE_TIMEOUT_MESSAGE =
+    'Generation is still queued after 90 seconds. The background worker may be delayed. Please retry shortly.';
+
 function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     if (meta) return meta;
     const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : '';
+}
+
+function extractApiErrorMessage(data, fallback) {
+    if (typeof data === 'string' && data.trim() !== '') {
+        return data.trim();
+    }
+    if (!data || typeof data !== 'object') {
+        return fallback;
+    }
+    if (typeof data.message === 'string' && data.message.trim() !== '') {
+        return data.message;
+    }
+    if (typeof data.error === 'string' && data.error.trim() !== '') {
+        return data.error;
+    }
+    if (data.errors && typeof data.errors === 'object') {
+        const firstKey = Object.keys(data.errors)[0];
+        const first = firstKey ? data.errors[firstKey] : null;
+        if (Array.isArray(first) && typeof first[0] === 'string' && first[0].trim() !== '') {
+            return first[0];
+        }
+        if (typeof first === 'string' && first.trim() !== '') {
+            return first;
+        }
+    }
+    return fallback;
+}
+
+async function parseJsonResponse(response) {
+    try {
+        return await response.json();
+    } catch {
+        return {};
+    }
 }
 
 export default function Index({ pages = [], tracks = [], google_ads_accounts = [], strategies = [], pageTypes = {}, languages = {} }) {
@@ -125,16 +162,17 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                 }),
             });
 
-            let data = await response.json();
+            let data = await parseJsonResponse(response);
 
             if (!response.ok) {
-                throw new Error(data.message || 'Failed to generate variations.');
+                throw new Error(extractApiErrorMessage(data, 'Failed to generate variations.'));
             }
 
             if (data?.job_id && (data?.status === 'pending' || data?.status === 'processing')) {
                 const jobId = data.job_id;
                 let pollAttempts = 0;
                 const maxAttempts = 60;
+                let lastStatus = data.status;
                 while (pollAttempts < maxAttempts) {
                     await new Promise((resolve) => setTimeout(resolve, 1500));
                     pollAttempts++;
@@ -145,14 +183,25 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                             'X-Requested-With': 'XMLHttpRequest',
                         },
                     });
-                    const statusJson = await statusRes.json();
+                    const statusJson = await parseJsonResponse(statusRes);
+                    lastStatus = statusJson?.status || lastStatus;
                     if (statusJson?.status === 'completed') {
                         data = statusJson;
                         break;
                     }
                     if (statusJson?.status === 'failed') {
-                        throw new Error(statusJson.message || 'Failed to generate variations.');
+                        throw new Error(extractApiErrorMessage(statusJson, 'Failed to generate variations.'));
                     }
+                    if (!statusRes.ok) {
+                        throw new Error(extractApiErrorMessage(statusJson, 'Failed to generate variations.'));
+                    }
+                }
+
+                if (
+                    !(data.variations && data.variations.length > 0) &&
+                    (lastStatus === 'pending' || lastStatus === 'processing')
+                ) {
+                    throw new Error(GENERATION_QUEUE_TIMEOUT_MESSAGE);
                 }
             }
 

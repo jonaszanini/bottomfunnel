@@ -205,13 +205,16 @@ export default function OfferConfigForm({
             </div>
 
             {error && (
-                <div className="rounded-lg border border-[var(--dangerBorderColor)] bg-[var(--dangerBackgroundColor)] p-4 text-sm text-[var(--dangerColor)] flex items-start gap-3 shadow-xs">
-                    <svg className="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-[var(--dangerBorderColor)] bg-[var(--dangerBackgroundColor)] p-4 text-sm text-[var(--dangerColor)] flex items-start gap-3 shadow-xs w-full min-w-0 overflow-hidden"
+                >
+                    <svg className="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                     </svg>
-                    <div>
+                    <div className="min-w-0 flex-1 overflow-hidden">
                         <strong className="font-semibold block">Generation Alert</strong>
-                        <span>{error}</span>
+                        <span className="block break-words whitespace-pre-wrap">{error}</span>
                     </div>
                 </div>
             )}

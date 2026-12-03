@@ -11,6 +11,7 @@ use App\Services\Pages\Cloner\PageCrawlerService;
 use App\Services\Pages\Compiler\PresellCompilerEngine;
 use App\Services\Pages\HtmlDocument;
 use App\Services\Pages\HtmlRenderer;
+use App\Services\Pages\VariationGeneratorService;
 use App\Support\Options;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -112,8 +113,11 @@ class PageController extends Controller
 
     /**
      * Stage A: Generate 3 distinct structural and visual variations for the chosen strategy.
+     *
+     * Runs inline because VariationGeneratorService is deterministic and local.
+     * Heavy OpenAI, vision, scrape, and clone jobs remain queued.
      */
-    public function generateVariations(Request $request): JsonResponse
+    public function generateVariations(Request $request, VariationGeneratorService $generator): JsonResponse
     {
         $data = $request->validate([
             'strategyType' => ['required', Rule::in(['cookie_popup', 'country_select', 'flash_sale', 'ai_express'])],
@@ -126,24 +130,28 @@ class PageController extends Controller
             'seoEnabled' => ['boolean'],
         ]);
 
-        $jobId = (string) Str::uuid();
+        try {
+            $variations = $generator->generateVariations($data);
+        } catch (Throwable $e) {
+            $message = trim($e->getMessage());
 
-        GenerateCopyJob::dispatch(GenerateCopyJob::TYPE_VARIATIONS, $data, $jobId);
+            return response()->json([
+                'success' => false,
+                'message' => $message !== '' ? $message : 'Variation generation failed.',
+            ], 422);
+        }
 
-        $cached = Cache::get("generate_copy_job:{$jobId}");
-        if (is_array($cached) && ($cached['status'] ?? null) === 'completed') {
-            return response()->json(array_merge([
-                'job_id' => $jobId,
-                'status' => 'completed',
-            ], $cached['result']));
+        if (count($variations) !== 3) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No variations were returned by the generator engine.',
+            ], 422);
         }
 
         return response()->json([
             'success' => true,
-            'job_id' => $jobId,
-            'status' => 'pending',
-            'message' => 'Variations generation job queued.',
-        ], 202);
+            'variations' => $variations,
+        ]);
     }
 
     /**

@@ -56,4 +56,4 @@ Schedule::command('campaigns:check-bleeders')
 // 5. Shared Hosting Queue Processing (processes pending async jobs whenever cron fires)
 Schedule::command('queue:work', ['--stop-when-empty', '--max-time=50'])
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(2);

@@ -126,9 +126,9 @@ class QueuedHeavyOperationsTest extends TestCase
     }
 
     /**
-     * Requirement: Controller dispatches GenerateCopyJob for presell variations.
+     * Requirement: Presell variation generation runs inline and does not queue GenerateCopyJob.
      */
-    public function test_generate_variations_controller_dispatches_generate_copy_job(): void
+    public function test_generate_variations_controller_runs_synchronously_without_queueing(): void
     {
         Queue::fake();
 
@@ -140,17 +140,14 @@ class QueuedHeavyOperationsTest extends TestCase
             'seoEnabled' => true,
         ]);
 
-        $response->assertStatus(202);
-        $response->assertJson([
-            'success' => true,
-            'status' => 'pending',
-        ]);
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(3, 'variations');
 
-        Queue::assertPushed(GenerateCopyJob::class, function (GenerateCopyJob $job) {
-            return $job->type === GenerateCopyJob::TYPE_VARIATIONS
-                && $job->payload['strategyType'] === 'cookie_popup'
-                && $job->payload['productName'] === 'Alpha Boost';
-        });
+        $this->assertSame('v1', $response->json('variations.0.id'));
+        $this->assertNotEmpty($response->json('variations.0.compiledHtml'));
+
+        Queue::assertNotPushed(GenerateCopyJob::class);
     }
 
     /**
