@@ -5,6 +5,8 @@
   "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
   "category": "sleep-recovery",
   "short_description": "Sample evening relaxation and melatonin-free sleep routine formula demonstrating calm editorial evaluation and FAQ markup.",
+  "seo_title": "Sample Night Rest Gamma Review | Consumer Health Compass",
+  "seo_description": "Placeholder layout for Sample Night Rest Gamma, not a live sleep-support review. We show label notes, serving costs, and refund terms. Not medical advice.",
   "one_line_verdict": "Well-structured sample evening formula with flexible serving size, though premium pricing places it above basic single-ingredient options.",
   "featured": true,
   "image": {
@@ -64,8 +66,8 @@
     "bundle_3": "$49 per bottle (3-pack sample)",
     "bundle_6": "$39 per bottle (6-pack sample)",
     "shipping_summary": "Free shipping on 3-bottle and 6-bottle sample orders; $6.95 sample shipping on 1-bottle orders.",
-    "refund_policy_details": "Sample 90-day money-back policy from purchase date when ordered via the official store.",
-    "where_to_buy_summary": "Sold directly through the official product website in this sample configuration."
+    "refund_policy_details": "Sample 90-day money-back policy from purchase date when ordered via the brand checkout.",
+    "where_to_buy_summary": "Sold directly through the brand product website in this sample configuration."
   },
   "affiliate_network": "maxweb",
   "affiliate_url": "https://example.com/sample-offer-c",
@@ -86,16 +88,16 @@
     "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
     "consult_note": "Consult a physician before combining calming supplements with sedatives, sleep prescriptions, or other medications."
   },
-  "last_reviewed": "2026-11-25",
+  "last_reviewed": "2026-12-03",
   "reviewed_by": "Consumer Health Compass Editorial Team",
   "pages": {
     "review": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "bof": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "presell": {
       "enabled": true,

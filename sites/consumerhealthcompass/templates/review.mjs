@@ -1,7 +1,11 @@
 import {
+  buildArticleSchema,
   buildBreadcrumbSchema,
   buildCanonicalUrl,
+  buildOrganizationSchema,
+  EDITORIAL_TEAM_NAME,
   escapeHtml,
+  isPlaceholderProduct,
   renderBreadcrumbs,
   renderTopComplianceBox,
 } from './helpers.mjs';
@@ -13,10 +17,12 @@ export function renderReviewPage({ siteConfig, categories, product }) {
   const categoryName = category ? category.name : product.category;
   const pageUrl = `/${product.slug}/review/`;
 
+  const placeholder = isPlaceholderProduct(product);
+  const authorName = product.reviewed_by || EDITORIAL_TEAM_NAME;
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
-    { label: categoryName, href: `/category/${product.category}/` },
-    { label: `${product.name} Evaluation`, href: pageUrl },
+    { label: 'Reviews', href: '/reviews/' },
+    { label: product.name, href: pageUrl },
   ];
 
   const criteriaEntries = [
@@ -69,27 +75,32 @@ export function renderReviewPage({ siteConfig, categories, product }) {
       <div class="review-scorecard">
         <div class="product-card__meta">
           <span class="badge badge-teal">${escapeHtml(categoryName)}</span>
-          ${product.is_sample ? '<span class="badge badge-sample">Sample Placeholder</span>' : ''}
+          ${placeholder ? '<span class="badge badge-sample">Coming soon</span>' : ''}
         </div>
         <div class="review-hero__media">
           <img src="${escapeHtml(product.image.src)}" alt="${escapeHtml(product.image.alt)}" width="${Number(product.image.width) || 320}" height="${Number(product.image.height) || 240}">
         </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-          <strong style="font-size: 14px;">Composite Research Score</strong>
-          <strong style="font-size: 20px; color: var(--brand-teal);">${escapeHtml(Number(product.rating.overall).toFixed(1))} / ${escapeHtml(Number(product.rating.max).toFixed(1))}</strong>
-        </div>
-        <div class="score-breakdown">
+        ${
+          placeholder
+            ? `<div class="coming-soon coming-soon--card">
+          <strong>Layout placeholder</strong>
+          <p>This page is a coming-soon template, not a scored product review. There is no customer rating or star value for this entry.</p>
+        </div>`
+            : `<div class="score-breakdown">
+          <p class="eyebrow">Label checklist</p>
           ${criteriaBarsHtml}
-        </div>
+        </div>`
+        }
       </div>
 
       <div>
-        <p class="eyebrow">Independent Formulation Audit</p>
-        <h1 style="font-size: 34px; font-weight: 800;">${escapeHtml(product.name)} Evaluation</h1>
+        <p class="eyebrow">${placeholder ? 'Coming soon' : 'Independent formulation audit'}</p>
+        <h1 class="page-title">${escapeHtml(product.name)} review</h1>
         <p class="review-byline">
-          Evaluated by <strong>${escapeHtml(product.reviewed_by)}</strong> | Last updated: <time datetime="${escapeHtml(product.last_reviewed)}">${escapeHtml(product.last_reviewed)}</time>
+          Written by <strong>${escapeHtml(authorName)}</strong> · Last reviewed: <time datetime="${escapeHtml(product.last_reviewed)}">${escapeHtml(product.last_reviewed)}</time> · <a href="/about/">Editorial policy</a>
         </p>
-        <p style="color: var(--text-secondary);"><strong>Executive Summary:</strong> ${escapeHtml(product.editorial.summary)}</p>
+        <p class="hub-meta"><a href="/reviews/">Back to all reviews</a> · <a href="/category/${escapeHtml(product.category)}/">${escapeHtml(categoryName)}</a></p>
+        <p style="color: var(--text-secondary);"><strong>Summary:</strong> ${escapeHtml(product.editorial.summary)}</p>
 
         <div class="suitability-box">
           <div>
@@ -110,12 +121,12 @@ export function renderReviewPage({ siteConfig, categories, product }) {
 
         <div class="offer-action-card">
           <div>
-            <span class="badge badge-emerald">Authorized Online Store</span>
+            <span class="badge badge-emerald">Merchant checkout</span>
             <p style="font-weight: 800; font-size: 17px; margin: 8px 0 4px;">${escapeHtml(product.price_notes.single_bottle)} | ${escapeHtml(product.key_facts.refund_window)}</p>
             <p style="font-size: 12.5px; color: var(--text-subtle); margin: 0;">${escapeHtml(product.price_notes.shipping_summary)}</p>
           </div>
           <div class="cta-stack" style="margin-top: 0;">
-            <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">View Official Offer &rarr;</a>
+            <a class="btn btn-primary" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check current offer &rarr;</a>
             ${product.pages?.bof?.enabled ? `<a class="btn btn-outline" href="/${escapeHtml(product.slug)}/best-price/">Where to Buy</a>` : ''}
           </div>
         </div>
@@ -124,7 +135,7 @@ export function renderReviewPage({ siteConfig, categories, product }) {
 
     <div class="pros-cons">
       <div class="pros-box">
-        <h2>Why It Scored Well</h2>
+        <h2>Label strengths</h2>
         <ul>
           ${prosHtml}
         </ul>
@@ -194,9 +205,9 @@ export function renderReviewPage({ siteConfig, categories, product }) {
 
     <div class="bottom-cta-banner">
       <h2>Check Current Availability &amp; Bundles</h2>
-      <p>Visit the official store via our affiliate link to review current bundle options, shipping details, and return policy terms.</p>
+        <p>Use our affiliate link to review current bundle options, shipping details, and return policy terms. We may earn a commission at no extra cost to you.</p>
       <div class="cta-stack" style="justify-content: center;">
-        <a class="btn btn-white btn-lg" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Visit Official ${escapeHtml(product.name)} Offer &rarr;</a>
+        <a class="btn btn-white btn-lg" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check current ${escapeHtml(product.name)} offer &rarr;</a>
         ${product.pages?.presell?.enabled ? `<a class="btn btn-outline" href="/${escapeHtml(product.slug)}/presell/" style="background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.45);">Pre-Purchase Checklist</a>` : ''}
       </div>
     </div>
@@ -208,33 +219,24 @@ export function renderReviewPage({ siteConfig, categories, product }) {
 </section>`;
 
   const canonicalUrl = buildCanonicalUrl(siteConfig.siteUrl, pageUrl);
-  const robotsDirective = product.pages?.review?.noindex ? 'noindex, follow' : 'index, follow';
+  const robotsDirective =
+    placeholder || product.pages?.review?.noindex ? 'noindex, follow' : 'index, follow';
+  const pageTitle =
+    product.seo_title || `${product.name} Review | ${siteConfig.siteName}`;
+  const metaDescription =
+    product.seo_description ||
+    `${product.name} label review covering disclosed ingredients, serving cost, and refund terms. Not medical advice; consult a licensed professional.`;
 
   const schemas = [
     buildBreadcrumbSchema(siteConfig.siteUrl, breadcrumbItems),
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: product.name,
-      description: product.short_description,
-      image: `${siteConfig.siteUrl}${product.image.src}`,
-      category: categoryName,
-      review: {
-        '@type': 'Review',
-        author: {
-          '@type': 'Organization',
-          name: product.reviewed_by,
-        },
-        datePublished: product.last_reviewed,
-        reviewBody: product.one_line_verdict,
-        reviewRating: {
-          '@type': 'Rating',
-          ratingValue: String(product.rating.overall),
-          bestRating: String(product.rating.max),
-          worstRating: '1',
-        },
-      },
-    },
+    buildOrganizationSchema(siteConfig),
+    buildArticleSchema(siteConfig, {
+      headline: pageTitle,
+      description: metaDescription,
+      url: canonicalUrl,
+      datePublished: product.last_reviewed,
+      dateModified: product.last_reviewed,
+    }),
   ];
 
   if (product.editorial.faq && product.editorial.faq.length > 0) {
@@ -255,8 +257,8 @@ export function renderReviewPage({ siteConfig, categories, product }) {
   return renderLayout({
     siteConfig,
     categories,
-    pageTitle: `${product.name} Evaluation (${product.last_reviewed}) | ${siteConfig.siteName}`,
-    metaDescription: `${product.name} formulation evaluation: ingredient transparency, pros and drawbacks, daily serving cost, and refund policy details.`,
+    pageTitle,
+    metaDescription,
     canonicalUrl,
     robotsDirective,
     ogType: 'article',

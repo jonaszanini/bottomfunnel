@@ -1,7 +1,10 @@
 import {
   buildBreadcrumbSchema,
   buildCanonicalUrl,
+  buildCollectionPageSchema,
+  buildOrganizationSchema,
   escapeHtml,
+  isPlaceholderProduct,
   renderBreadcrumbs,
   renderProductCard,
   renderTopComplianceBox,
@@ -9,9 +12,13 @@ import {
 import { renderLayout } from './layout.mjs';
 
 export function renderCategoryPage({ siteConfig, categories, category, products }) {
-  const catProducts = [...products]
-    .filter((p) => p.category === category.slug)
-    .sort((a, b) => Number(b.rating.overall) - Number(a.rating.overall));
+  const liveProducts = [...products]
+    .filter((p) => p.category === category.slug && !isPlaceholderProduct(p))
+    .sort((a, b) => String(b.last_reviewed).localeCompare(String(a.last_reviewed)));
+  const placeholderProducts = products.filter(
+    (p) => p.category === category.slug && isPlaceholderProduct(p)
+  );
+  const catProducts = liveProducts;
   const pageUrl = `/category/${category.slug}/`;
 
   const breadcrumbItems = [
@@ -60,19 +67,19 @@ export function renderCategoryPage({ siteConfig, categories, category, products 
         <span style="display: block; font-size: 11px; color: var(--text-subtle);">Return Guarantee</span>
         <strong style="font-size: 13px;">${escapeHtml(p.key_facts.refund_window)}</strong>
       </div>
-      <a class="btn btn-primary" href="/go/${escapeHtml(p.slug)}/" rel="sponsored nofollow noopener">View Official Offer &rarr;</a>
-      <a class="btn btn-outline btn-sm" href="/${escapeHtml(p.slug)}/review/">See Full Evaluation</a>
+      <a class="btn btn-primary" href="/go/${escapeHtml(p.slug)}/" rel="sponsored nofollow noopener">Check current offer &rarr;</a>
+      <a class="btn btn-outline btn-sm" href="/${escapeHtml(p.slug)}/review/">Read the review</a>
     </div>
   </div>
 </article>`;
           })
           .join('\n      ')
-      : `<div class="empty-state">
-      <h2>Editorial Guides Coming Soon</h2>
-      <p>We are completing formulation audits for ${escapeHtml(category.name)}. Meanwhile, explore our active reviews or read our research rubric.</p>
+      : `<div class="empty-state coming-soon">
+      <h2>Reviews coming soon</h2>
+      <p>We have not published a live ${escapeHtml(category.name)} review yet. Browse the reviews hub or read how the editorial team inspects labels.</p>
       <div class="cta-stack" style="justify-content: center;">
-        <a class="btn btn-primary" href="/reviews/">Browse Available Reviews</a>
-        <a class="btn btn-outline" href="/about/">How We Review</a>
+        <a class="btn btn-primary" href="/reviews/">Browse all reviews</a>
+        <a class="btn btn-outline" href="/about/">Editorial policy</a>
       </div>
     </div>`;
 
@@ -85,8 +92,8 @@ export function renderCategoryPage({ siteConfig, categories, category, products 
           <span class="badge badge-teal" style="background: var(--brand-teal); color: #ffffff;">Category Research Guide</span>
           <span class="badge badge-neutral">Last Updated: ${escapeHtml(siteConfig.lastUpdated)}</span>
         </div>
-        <h1 style="font-size: 36px; font-weight: 800; margin-bottom: 12px;">${escapeHtml(category.name)} Solutions</h1>
-        <p style="font-size: 17px; color: var(--text-muted); margin: 0;">${escapeHtml(category.description)} Review label checklists and evaluated picks below.</p>
+        <h1 class="page-title" style="margin-bottom: 12px;">${escapeHtml(category.name)} Solutions</h1>
+        <p style="font-size: 17px; color: var(--text-muted); margin: 0;">${escapeHtml(category.description)} Review label checklists below, or see the <a href="/reviews/">reviews hub</a>.</p>
       </div>
 
       <aside class="glance-box" aria-label="Category summary">
@@ -134,11 +141,32 @@ export function renderCategoryPage({ siteConfig, categories, category, products 
       </div>
     </div>
 
-    <div class="section-header">
-      <p class="eyebrow">Comparative Rankings</p>
-      <h2>Evaluated ${escapeHtml(category.name)} Formulations</h2>
+    ${
+      catProducts.length > 0
+        ? `<div class="section-header">
+      <p class="eyebrow">Published reviews</p>
+      <h2>${escapeHtml(category.name)} reviews</h2>
     </div>
-    ${rankedCardsHtml}
+    ${rankedCardsHtml}`
+        : rankedCardsHtml
+    }
+    ${
+      placeholderProducts.length > 0
+        ? `<div class="coming-soon coming-soon--inline">
+      <h2>Coming soon in this category</h2>
+      <p>The entries below are layout placeholders, not live product reviews.</p>
+      <ul class="coming-soon__list">
+        ${placeholderProducts
+          .map(
+            (p) =>
+              `<li><span class="badge badge-sample">Coming soon</span> ${escapeHtml(p.name)}</li>`
+          )
+          .join('\n        ')}
+      </ul>
+      <p><a href="/reviews/">See all reviews</a> · <a href="/about/">Editorial policy</a></p>
+    </div>`
+        : `<p class="hub-meta"><a href="/reviews/">See all reviews</a> · <a href="/about/">Editorial policy</a></p>`
+    }
   </div>
 </section>`;
 
@@ -196,7 +224,7 @@ export function renderCategoriesIndexPage({ siteConfig, categories, products }) 
     <div class="section-header">
       <p class="eyebrow">Research Directories</p>
       <h1>All Supplement &amp; Health Categories</h1>
-      <p>Browse consumer health categories structured around ingredient transparency, daily cost, and return policy checks.</p>
+      <p>Browse consumer health categories structured around ingredient transparency, daily cost, and return policy checks. Live write-ups also appear in the <a href="/reviews/">reviews hub</a>.</p>
     </div>
     <div class="category-grid">
       ${cardsHtml}
@@ -224,19 +252,17 @@ export function renderReviewsIndexPage({ siteConfig, categories, products }) {
     { label: 'Home', href: '/' },
     { label: 'Reviews', href: pageUrl },
   ];
+  const liveProducts = products.filter((p) => !isPlaceholderProduct(p));
+  const placeholderProducts = products.filter((p) => isPlaceholderProduct(p));
+  const pageTitle = `Independent Supplement Reviews | ${siteConfig.siteName}`;
+  const metaDescription =
+    'Independent supplement reviews of labels, serving costs, and refund terms. Not medical advice; consult a licensed professional before using one.';
+  const canonicalUrl = buildCanonicalUrl(siteConfig.siteUrl, pageUrl);
 
-  const cardsHtml = products.map((p) => renderProductCard(p, categoriesMap)).join('\n      ');
-
-  const bodyContent = `<section class="section">
-  <div class="container">
-    ${renderBreadcrumbs(breadcrumbItems)}
-    ${renderTopComplianceBox(siteConfig)}
-    <div class="section-header">
-      <p class="eyebrow">Evaluation Directory</p>
-      <h1>All Supplement &amp; Health Product Reviews</h1>
-      <p>Filter by keyword to inspect formulation audits, pros and limitations, and authorized pricing guides.</p>
-    </div>
-    <form class="hero-search" role="search" onsubmit="return false;" style="margin-bottom: 24px;">
+  const liveCardsHtml = liveProducts.map((p) => renderProductCard(p, categoriesMap)).join('\n      ');
+  const liveSection =
+    liveProducts.length > 0
+      ? `<form class="hero-search" role="search" onsubmit="return false;" style="margin-bottom: 24px;">
       <label for="reviews-search" class="sr-only">Filter reviews</label>
       <input
         id="reviews-search"
@@ -248,23 +274,64 @@ export function renderReviewsIndexPage({ siteConfig, categories, products }) {
       >
     </form>
     <div class="product-grid">
-      ${cardsHtml}
+      ${liveCardsHtml}
     </div>
     <div class="empty-state" data-search-empty hidden>
       No product reviews matched your search. Clear the filter to see all listings.
+    </div>`
+      : `<div class="empty-state coming-soon">
+      <h2>Live reviews coming soon</h2>
+      <p>Consumer Health Compass has not published a live product review yet. When a supplement meets our label-first checklist, it will appear here with a last-reviewed date, affiliate disclosure, and a link to our editorial policy.</p>
+    </div>`;
+
+  const placeholderSection =
+    placeholderProducts.length > 0
+      ? `<div class="coming-soon coming-soon--inline">
+      <h2>Coming soon (layout placeholders)</h2>
+      <p>These pages are sample templates used to check layout and disclosures. They are not live product reviews, do not include customer ratings, and are not submitted as commercial reviews in search.</p>
+      <ul class="coming-soon__list">
+        ${placeholderProducts
+          .map(
+            (p) =>
+              `<li><span class="badge badge-sample">Coming soon</span> ${escapeHtml(p.name)} <span class="coming-soon__note">layout preview only</span></li>`
+          )
+          .join('\n        ')}
+      </ul>
+    </div>`
+      : '';
+
+  const bodyContent = `<section class="section">
+  <div class="container">
+    ${renderBreadcrumbs(breadcrumbItems)}
+    ${renderTopComplianceBox(siteConfig)}
+    <div class="section-header">
+      <p class="eyebrow">Review Hub</p>
+      <h1 class="page-title">Independent supplement reviews</h1>
+      <p>Label-first write-ups of everyday health supplements. We inspect disclosed milligram amounts, serving cost, and refund terms. This is not medical advice; talk with a licensed professional before using any supplement.</p>
+      <p class="hub-meta">Last reviewed: <time datetime="${escapeHtml(siteConfig.lastUpdated)}">${escapeHtml(siteConfig.lastUpdated)}</time> · Written by ${escapeHtml(siteConfig.publisher)} · <a href="/about/">Editorial policy</a> · <a href="/medical-disclaimer/">Medical disclaimer</a></p>
     </div>
+    ${liveSection}
+    ${placeholderSection}
   </div>
 </section>`;
 
   return renderLayout({
     siteConfig,
     categories,
-    pageTitle: `All Product Reviews | ${siteConfig.siteName}`,
-    metaDescription: 'Directory of label-first consumer health and supplement reviews with ingredient audits and pricing checks.',
-    canonicalUrl: buildCanonicalUrl(siteConfig.siteUrl, pageUrl),
+    pageTitle,
+    metaDescription,
+    canonicalUrl,
     robotsDirective: 'index, follow',
     activeNav: 'reviews',
-    schemas: [buildBreadcrumbSchema(siteConfig.siteUrl, breadcrumbItems)],
+    schemas: [
+      buildBreadcrumbSchema(siteConfig.siteUrl, breadcrumbItems),
+      buildOrganizationSchema(siteConfig),
+      buildCollectionPageSchema(siteConfig, {
+        name: pageTitle,
+        description: metaDescription,
+        url: canonicalUrl,
+      }),
+    ],
     bodyContent,
   });
 }

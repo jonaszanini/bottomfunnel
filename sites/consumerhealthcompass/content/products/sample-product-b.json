@@ -5,6 +5,8 @@
   "sample_notice": "Sample placeholder entry for layout and compliance preview. Do not treat as a real commercial supplement review.",
   "category": "joint-health",
   "short_description": "Sample joint comfort and everyday mobility blend illustrating ingredient tables, pros and cons, and authorized pricing checks.",
+  "seo_title": "Sample Mobility Beta Review | Consumer Health Compass",
+  "seo_description": "Placeholder layout for Sample Mobility Beta, not a live joint-health review. We show label notes, serving costs, and refund terms. Not medical advice.",
   "one_line_verdict": "Straightforward joint-support sample format with clear capsule dosing, balanced against online-only checkout availability.",
   "featured": true,
   "image": {
@@ -64,8 +66,8 @@
     "bundle_3": "$54 per bottle (3-pack sample)",
     "bundle_6": "$44 per bottle (6-pack sample)",
     "shipping_summary": "Complimentary shipping on 3-bottle and 6-bottle sample bundles; flat-rate shipping on single bottle.",
-    "refund_policy_details": "Sample 60-day return policy applies to orders placed through the official site; return shipping terms may apply.",
-    "where_to_buy_summary": "Available exclusively via the official online order page in this sample setup."
+    "refund_policy_details": "Sample 60-day return policy applies to orders placed through the brand checkout; return shipping terms may apply.",
+    "where_to_buy_summary": "Available exclusively via the brand order page in this sample setup."
   },
   "affiliate_network": "buygoods",
   "affiliate_url": "https://example.com/sample-offer-b",
@@ -86,16 +88,16 @@
     "disclaimer": "Sample placeholder entry for layout preview. Content is informational only and not medical advice; statements have not been evaluated by the FDA.",
     "consult_note": "Check allergen declarations and consult a healthcare professional before starting any new joint supplement."
   },
-  "last_reviewed": "2026-11-28",
+  "last_reviewed": "2026-12-03",
   "reviewed_by": "Consumer Health Compass Editorial Team",
   "pages": {
     "review": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "bof": {
       "enabled": true,
-      "noindex": false
+      "noindex": true
     },
     "presell": {
       "enabled": true,
@@ -124,7 +126,7 @@
     "faq": [
       {
         "question": "Is Sample Mobility Beta sold in stores?",
-        "answer": "This is a sample placeholder entry. In the modeled scenario, the product is offered only via its official online checkout."
+        "answer": "This is a sample placeholder entry. In the modeled scenario, the product is offered only via the brand checkout page."
       }
     ]
   },

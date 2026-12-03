@@ -130,7 +130,7 @@ a:hover {
   background: var(--brand-teal-deep);
   border-bottom: 1px solid #134e4a;
   color: #ccfbf1;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1347,8 +1347,66 @@ h4 {
 }
 
 /* Breadcrumbs & Subpages */
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  margin: 0 0 12px;
+}
+
+.hub-meta {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.coming-soon {
+  background: var(--warn-bg);
+  border: 1px dashed var(--warn-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  color: var(--warn-text);
+}
+
+.coming-soon--inline {
+  margin-top: 28px;
+  text-align: left;
+}
+
+.coming-soon--card {
+  padding: 14px;
+  font-size: 0.95rem;
+}
+
+.coming-soon h2,
+.coming-soon h3 {
+  margin: 0 0 8px;
+  color: var(--warn-text);
+}
+
+.coming-soon__list {
+  margin: 12px 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.coming-soon__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coming-soon__note {
+  color: var(--text-subtle);
+  font-size: 0.85rem;
+}
+
 .breadcrumbs {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--text-subtle);
   margin: 0 0 18px;
 }
@@ -1847,6 +1905,9 @@ tr:last-child td {
 }
 
 .footer-col a {
+  display: inline-block;
+  padding: 4px 0;
+  min-height: 24px;
   text-decoration: none;
   color: #cbd5e1;
 }
@@ -1939,6 +2000,10 @@ tr:last-child td {
 
 /* Responsive Breakpoints */
 @media (min-width: 640px) {
+  .page-title {
+    font-size: 2.125rem;
+  }
+
   .disclosure-strip__inner {
     flex-direction: row;
     justify-content: space-between;

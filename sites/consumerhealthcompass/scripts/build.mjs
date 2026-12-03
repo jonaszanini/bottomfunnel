@@ -176,12 +176,15 @@ async function main() {
 
   // 4. Product pages (review, best-price, presell, /go/)
   for (const product of products) {
+    const isPlaceholder =
+      product.is_sample === true || String(product.slug || '').startsWith('sample-product-');
+
     if (product.pages?.review?.enabled !== false) {
       await writeRouteHtml(
         [product.slug, 'review'],
         renderReviewPage({ siteConfig, categories, product })
       );
-      if (!product.pages?.review?.noindex) {
+      if (!isPlaceholder && !product.pages?.review?.noindex) {
         sitemapEntries.push({
           url: `/${product.slug}/review/`,
           lastmod: product.last_reviewed || siteConfig.lastUpdated,
@@ -194,7 +197,7 @@ async function main() {
         [product.slug, 'best-price'],
         renderBofPage({ siteConfig, categories, product })
       );
-      if (!product.pages?.bof?.noindex) {
+      if (!isPlaceholder && !product.pages?.bof?.noindex) {
         sitemapEntries.push({
           url: `/${product.slug}/best-price/`,
           lastmod: product.last_reviewed || siteConfig.lastUpdated,
@@ -225,10 +228,17 @@ async function main() {
       ['compare', comparison.slug],
       renderComparePage({ siteConfig, categories, comparison })
     );
-    sitemapEntries.push({
-      url: `/compare/${comparison.slug}/`,
-      lastmod: siteConfig.lastUpdated,
-    });
+    const placeholderComparison =
+      comparison.a.is_sample === true ||
+      comparison.b.is_sample === true ||
+      String(comparison.a.slug || '').startsWith('sample-product-') ||
+      String(comparison.b.slug || '').startsWith('sample-product-');
+    if (!placeholderComparison) {
+      sitemapEntries.push({
+        url: `/compare/${comparison.slug}/`,
+        lastmod: siteConfig.lastUpdated,
+      });
+    }
   }
 
   // 6. Legal & 404 pages

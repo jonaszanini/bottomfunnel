@@ -10,7 +10,7 @@ Static, compliance-first health review hub built with zero external runtime depe
 - `assets/`: Stylesheet (`css/styles.css`), vanilla JS (`js/site.js`), and SVG graphics (`images/`).
 - `templates/`: HTML templates for Home, Review, BOF (`/best-price/`), Comparison, Presell, Category, Legal, and `/go/` redirect pages.
 - `scripts/build.mjs`: Cross-platform static site generator writing to `dist/`.
-- `scripts/check.mjs`: CI verification script validating links, `<title>`, meta description, canonical URLs, JSON-LD, Flow Hub `t.js`, `rel="sponsored nofollow noopener"`, disclosure ordering, and zero em dashes.
+- `scripts/check.mjs`: CI verification script validating links, `<title>`, meta description, canonical URLs, JSON-LD, Flow Hub `t.js`, `rel="sponsored nofollow noopener"`, disclosure ordering, zero em dashes, `/reviews/` hub SEO (single H1, sitemap lastmod, Organization/CollectionPage), placeholder `noindex,follow`, `/go/` still disallowed, and no `aggregateRating`/`reviewRating`.
 - `scripts/serve.mjs`: Local preview server (`http://127.0.0.1:4173/`).
 - `dist/`: Generated static HTML/CSS/JS/SVG/XML/htaccess files ready to upload to `public_html`.
 

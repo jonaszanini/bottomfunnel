@@ -1,3 +1,5 @@
+export const EDITORIAL_TEAM_NAME = 'Consumer Health Compass Editorial Team';
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -5,6 +7,16 @@ export function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+export function isPlaceholderProduct(product) {
+  if (!product) {
+    return false;
+  }
+  if (product.is_sample === true) {
+    return true;
+  }
+  return /^sample-product-/.test(String(product.slug || ''));
 }
 
 export function safeJsonForScript(data) {
@@ -60,6 +72,63 @@ export function buildBreadcrumbSchema(siteUrl, items) {
   };
 }
 
+export function buildOrganizationSchema(siteConfig) {
+  const email = siteConfig.contactEmail || 'editorial@consumerhealthcompass.com';
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: siteConfig.siteName,
+    url: siteConfig.siteUrl,
+    email,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'editorial',
+      email,
+    },
+  };
+}
+
+export function buildCollectionPageSchema(siteConfig, { name, description, url }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    description,
+    url,
+    isPartOf: {
+      '@type': 'WebSite',
+      name: siteConfig.siteName,
+      url: siteConfig.siteUrl,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: siteConfig.siteName,
+      email: siteConfig.contactEmail,
+    },
+  };
+}
+
+export function buildArticleSchema(siteConfig, { headline, description, url, datePublished, dateModified }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline,
+    description,
+    mainEntityOfPage: url,
+    datePublished,
+    dateModified: dateModified || datePublished,
+    author: {
+      '@type': 'Organization',
+      name: EDITORIAL_TEAM_NAME,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: siteConfig.siteName,
+      email: siteConfig.contactEmail,
+    },
+  };
+}
+
 export function renderTopComplianceBox(siteConfig, product = null, extraLabel = '') {
   const sampleLine =
     product && product.is_sample
@@ -85,8 +154,9 @@ export function renderTopComplianceBox(siteConfig, product = null, extraLabel = 
 export function renderProductCard(product, categoriesMap) {
   const category = categoriesMap.get(product.category);
   const categoryName = category ? category.name : product.category;
-  const sampleBadge = product.is_sample
-    ? '<span class="badge badge-sample">Sample</span>'
+  const placeholder = isPlaceholderProduct(product);
+  const sampleBadge = placeholder
+    ? '<span class="badge badge-sample">Coming soon</span>'
     : '';
 
   return `<article class="product-card" data-product-card data-name="${escapeHtml(product.name)}" data-category="${escapeHtml(categoryName)}" data-summary="${escapeHtml(product.short_description)}">
@@ -95,7 +165,6 @@ export function renderProductCard(product, categoriesMap) {
       <span class="badge badge-teal">${escapeHtml(categoryName)}</span>
       <div style="display:flex;align-items:center;gap:6px;">
         ${sampleBadge}
-        <span class="score-pill">${escapeHtml(Number(product.rating.overall).toFixed(1))} / ${escapeHtml(Number(product.rating.max).toFixed(1))}</span>
       </div>
     </div>
     <div class="product-card__img-wrap" style="margin-top: 14px; margin-bottom: 14px;">
@@ -111,8 +180,8 @@ export function renderProductCard(product, categoriesMap) {
       <div><dt>Single Bottle</dt><dd>${escapeHtml(product.price_notes.single_bottle)}</dd></div>
     </dl>
     <div class="product-card__actions">
-      <a class="btn btn-primary" href="/${escapeHtml(product.slug)}/review/">See Evaluation Details</a>
-      <a class="btn btn-outline" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">View Official Offer &nearr;</a>
+      <a class="btn btn-primary" href="/${escapeHtml(product.slug)}/review/">Read the review</a>
+      <a class="btn btn-outline" href="/go/${escapeHtml(product.slug)}/" rel="sponsored nofollow noopener">Check current offer &nearr;</a>
       ${product.pages?.bof?.enabled ? `<a class="product-card__sublink" href="/${escapeHtml(product.slug)}/best-price/">Where to buy &amp; price breakdown &rarr;</a>` : ''}
     </div>
   </div>
