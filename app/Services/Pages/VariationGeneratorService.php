@@ -3,10 +3,14 @@
 namespace App\Services\Pages;
 
 use App\Services\Pages\Compiler\PresellCompilerEngine;
+use App\Support\OfferUrl;
 
 class VariationGeneratorService
 {
-    public function __construct(private readonly PresellCompilerEngine $compiler) {}
+    public function __construct(
+        private readonly PresellCompilerEngine $compiler,
+        private readonly CookiePopupBackgroundService $backgrounds,
+    ) {}
 
     /**
      * Generate 3 distinct structural, visual, and copy variations for the chosen strategy.
@@ -24,8 +28,30 @@ class VariationGeneratorService
         $googleGlobalTag = (string) ($input['googleGlobalTag'] ?? $input['google_global_tag'] ?? '');
         $googleActionTag = (string) ($input['googleActionTag'] ?? $input['google_action_tag'] ?? '');
         $seoEnabled = (bool) ($input['seoEnabled'] ?? false);
+        $showDiscount = (bool) ($input['showDiscount'] ?? false);
+        $showTimer = (bool) ($input['showTimer'] ?? false);
+        $backgroundMode = strtolower(trim((string) ($input['backgroundMode'] ?? 'html')));
+        if (! in_array($backgroundMode, ['html', 'screenshot'], true)) {
+            $backgroundMode = 'html';
+        }
 
-        $variationBlueprints = $this->getBlueprints($strategyType, $productName, $language);
+        $backgroundSourceUrl = trim((string) ($input['backgroundSourceUrl'] ?? ''));
+        $backgroundHtml = '';
+        $backgroundWarning = null;
+        $resolvedBackgroundMode = $backgroundMode;
+
+        if ($strategyType === 'cookie_popup') {
+            if ($backgroundSourceUrl === '') {
+                $backgroundSourceUrl = OfferUrl::stripAffiliateTracking($affiliateUrl);
+            }
+
+            $prepared = $this->backgrounds->prepare($backgroundSourceUrl, $backgroundMode);
+            $backgroundHtml = $prepared['html'];
+            $backgroundWarning = $prepared['warning'];
+            $resolvedBackgroundMode = $prepared['mode'];
+        }
+
+        $variationBlueprints = $this->getBlueprints($strategyType, $productName, $language, $showDiscount, $showTimer);
 
         $results = [];
         foreach ($variationBlueprints as $bp) {
@@ -44,6 +70,10 @@ class VariationGeneratorService
                 'themeConfig' => $bp['themeConfig'],
                 'editableParams' => $bp['editableParams'],
                 'seoMeta' => $bp['seoMeta'],
+                'backgroundSourceUrl' => $backgroundSourceUrl,
+                'backgroundMode' => $resolvedBackgroundMode,
+                'backgroundHtml' => $backgroundHtml,
+                'backgroundWarning' => $backgroundWarning,
             ];
 
             // Compile the initial HTML for this variation
@@ -60,8 +90,12 @@ class VariationGeneratorService
      *
      * @return array<int, array<string, mixed>>
      */
-    protected function getBlueprints(string $strategy, string $product, string $lang): array
+    protected function getBlueprints(string $strategy, string $product, string $lang, bool $showDiscount = false, bool $showTimer = false): array
     {
+        if ($strategy === 'cookie_popup') {
+            return $this->getCookiePopupBlueprints($product, $lang, $showDiscount, $showTimer);
+        }
+
         $t = $this->getTranslations($lang, $product);
 
         // Version 1: Urgency & Scarcity Focus (Vibrant Teal / Coral Red)
@@ -167,6 +201,215 @@ class VariationGeneratorService
         ];
 
         return [$v1, $v2, $v3];
+    }
+
+    /**
+     * Cookie popup variations share one cloned background and differ in overlay design/position.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function getCookiePopupBlueprints(string $product, string $lang, bool $showDiscount, bool $showTimer): array
+    {
+        $t = $this->getCookieTranslations($lang, $product);
+        $sharedParams = [
+            'behaviorType' => 'cookie_wall',
+            'headline' => $t['headline'],
+            'subheadline' => $t['body'],
+            'ctaText' => $t['accept'],
+            'secondaryCtaText' => $t['continue'],
+            'discountPercentage' => $showDiscount ? ($t['discount'] ?? '50% OFF') : '',
+            'timerMinutes' => $showTimer ? 11 : 0,
+            'showDiscount' => $showDiscount,
+            'showTimer' => $showTimer,
+            'features' => [],
+            'socialProof' => '',
+        ];
+
+        $v1 = [
+            'id' => 'v1',
+            'title' => $t['v1_title'],
+            'angle' => 'Center Consent Card',
+            'themeConfig' => [
+                'primaryColor' => '#0f766e',
+                'accentColor' => '#14b8a6',
+                'bgColor' => '#f8fafc',
+                'surfaceColor' => '#ffffff',
+                'textColor' => '#0f172a',
+                'mutedColor' => '#64748b',
+                'fontStack' => '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                'radius' => '12px',
+                'badgeBg' => '#ecfdf5',
+                'badgeText' => '#047857',
+            ],
+            'editableParams' => array_merge($sharedParams, [
+                'popupPosition' => 'center',
+            ]),
+            'seoMeta' => [
+                'title' => $product.' - '.$t['seo_title'],
+                'description' => $t['seo_desc'],
+                'keywords' => $product.', cookies, privacy, official',
+            ],
+        ];
+
+        $v2 = [
+            'id' => 'v2',
+            'title' => $t['v2_title'],
+            'angle' => 'Bottom Consent Bar',
+            'themeConfig' => [
+                'primaryColor' => '#1e3a8a',
+                'accentColor' => '#3b82f6',
+                'bgColor' => '#f1f5f9',
+                'surfaceColor' => '#ffffff',
+                'textColor' => '#1e293b',
+                'mutedColor' => '#475569',
+                'fontStack' => 'Georgia, Cambria, "Times New Roman", serif',
+                'radius' => '8px',
+                'badgeBg' => '#e0e7ff',
+                'badgeText' => '#3730a3',
+            ],
+            'editableParams' => array_merge($sharedParams, [
+                'popupPosition' => 'bottom',
+                'timerMinutes' => $showTimer ? 15 : 0,
+                'discountPercentage' => $showDiscount ? ($t['discount_v2'] ?? '45% OFF') : '',
+            ]),
+            'seoMeta' => [
+                'title' => $product.' - '.$t['seo_title'],
+                'description' => $t['seo_desc'],
+                'keywords' => $product.', cookies, consent, official',
+            ],
+        ];
+
+        $v3 = [
+            'id' => 'v3',
+            'title' => $t['v3_title'],
+            'angle' => 'Corner Consent Notice',
+            'themeConfig' => [
+                'primaryColor' => '#047857',
+                'accentColor' => '#10b981',
+                'bgColor' => '#f0fdf4',
+                'surfaceColor' => '#ffffff',
+                'textColor' => '#064e3b',
+                'mutedColor' => '#374151',
+                'fontStack' => 'system-ui, -apple-system, sans-serif',
+                'radius' => '16px',
+                'badgeBg' => '#d1fae5',
+                'badgeText' => '#065f46',
+            ],
+            'editableParams' => array_merge($sharedParams, [
+                'popupPosition' => 'topright',
+                'timerMinutes' => $showTimer ? 9 : 0,
+                'discountPercentage' => $showDiscount ? ($t['discount_v3'] ?? '60% OFF') : '',
+            ]),
+            'seoMeta' => [
+                'title' => $product.' - '.$t['seo_title'],
+                'description' => $t['seo_desc'],
+                'keywords' => $product.', cookies, notice, official',
+            ],
+        ];
+
+        return [$v1, $v2, $v3];
+    }
+
+    /**
+     * Neutral cookie-consent copy. Discount/timer strings are only used when those toggles are on.
+     *
+     * @return array<string, mixed>
+     */
+    protected function getCookieTranslations(string $lang, string $product): array
+    {
+        switch ($lang) {
+            case 'pt':
+                return [
+                    'v1_title' => 'Versão 1: Cartão central de consentimento',
+                    'v2_title' => 'Versão 2: Barra inferior de cookies',
+                    'v3_title' => 'Versão 3: Aviso no canto',
+                    'headline' => 'Usamos cookies para melhorar sua experiência',
+                    'body' => 'Utilizamos cookies para personalizar o conteúdo e analisar o tráfego. Ao continuar, você concorda com o uso de cookies.',
+                    'accept' => 'Aceitar',
+                    'continue' => 'Continuar',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Aviso de cookies',
+                    'seo_desc' => 'Confirme o aviso de cookies para continuar para a página oficial de '.$product.'.',
+                ];
+            case 'es':
+                return [
+                    'v1_title' => 'Versión 1: Tarjeta central de consentimiento',
+                    'v2_title' => 'Versión 2: Barra inferior de cookies',
+                    'v3_title' => 'Versión 3: Aviso en la esquina',
+                    'headline' => 'Utilizamos cookies para mejorar tu experiencia',
+                    'body' => 'Usamos cookies para personalizar el contenido y analizar el tráfico. Al continuar, aceptas el uso de cookies.',
+                    'accept' => 'Aceptar',
+                    'continue' => 'Continuar',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Aviso de cookies',
+                    'seo_desc' => 'Confirma el aviso de cookies para continuar a la página oficial de '.$product.'.',
+                ];
+            case 'de':
+                return [
+                    'v1_title' => 'Version 1: Zentrale Einwilligungskarte',
+                    'v2_title' => 'Version 2: Untere Cookie-Leiste',
+                    'v3_title' => 'Version 3: Hinweis in der Ecke',
+                    'headline' => 'Wir verwenden Cookies, um Ihr Erlebnis zu verbessern',
+                    'body' => 'Wir nutzen Cookies, um Inhalte zu personalisieren und den Traffic zu analysieren. Wenn Sie fortfahren, stimmen Sie der Verwendung von Cookies zu.',
+                    'accept' => 'Akzeptieren',
+                    'continue' => 'Weiter',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Cookie-Hinweis',
+                    'seo_desc' => 'Bestätigen Sie den Cookie-Hinweis, um zur offiziellen Seite von '.$product.' zu gelangen.',
+                ];
+            case 'fr':
+                return [
+                    'v1_title' => 'Version 1 : Carte de consentement centrale',
+                    'v2_title' => 'Version 2 : Barre de cookies en bas',
+                    'v3_title' => 'Version 3 : Avis dans le coin',
+                    'headline' => 'Nous utilisons des cookies pour améliorer votre expérience',
+                    'body' => 'Nous utilisons des cookies pour personnaliser le contenu et analyser le trafic. En continuant, vous acceptez l’utilisation des cookies.',
+                    'accept' => 'Accepter',
+                    'continue' => 'Continuer',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Avis de cookies',
+                    'seo_desc' => 'Confirmez l’avis de cookies pour continuer vers la page officielle de '.$product.'.',
+                ];
+            case 'it':
+                return [
+                    'v1_title' => 'Versione 1: Scheda di consenso centrale',
+                    'v2_title' => 'Versione 2: Barra cookie in basso',
+                    'v3_title' => 'Versione 3: Avviso nell’angolo',
+                    'headline' => 'Utilizziamo i cookie per migliorare la tua esperienza',
+                    'body' => 'Usiamo i cookie per personalizzare i contenuti e analizzare il traffico. Continuando, accetti l’uso dei cookie.',
+                    'accept' => 'Accetta',
+                    'continue' => 'Continua',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Avviso cookie',
+                    'seo_desc' => 'Conferma l’avviso cookie per continuare alla pagina ufficiale di '.$product.'.',
+                ];
+            case 'en':
+            default:
+                return [
+                    'v1_title' => 'Version 1: Center Consent Card',
+                    'v2_title' => 'Version 2: Bottom Cookie Bar',
+                    'v3_title' => 'Version 3: Corner Consent Notice',
+                    'headline' => 'We use cookies to improve your experience',
+                    'body' => 'We use cookies to personalize content and analyze traffic. By continuing, you agree to our use of cookies.',
+                    'accept' => 'Accept',
+                    'continue' => 'Continue',
+                    'discount' => '50% OFF',
+                    'discount_v2' => '45% OFF',
+                    'discount_v3' => '60% OFF',
+                    'seo_title' => 'Cookie notice',
+                    'seo_desc' => 'Confirm the cookie notice to continue to the official '.$product.' page.',
+                ];
+        }
     }
 
     /**

@@ -8,6 +8,7 @@ export default function VariationsMatrix({
     onQuickEdit,
     onDirectExport,
     onBack,
+    warning = '',
 }) {
     const angleBadges = {
         v1: { label: 'Urgency & Scarcity Angle', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
@@ -28,6 +29,21 @@ export default function VariationsMatrix({
                     Review 3 distinct visual styles and psychological angles. Each version features a unique Google Ads auction hash footprint and tailored layout tokens.
                 </p>
             </div>
+
+            {warning && (
+                <div
+                    role="alert"
+                    className="rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-100 flex items-start gap-3 shadow-xs w-full min-w-0 overflow-hidden"
+                >
+                    <svg className="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.334-.213 2.986-1.742 2.986H3.48c-1.53 0-2.493-1.652-1.743-2.986l6.52-11.59zM11 14a1 1 0 10-2 0 1 1 0 002 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V7a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                        <strong className="font-semibold block">Generation Alert</strong>
+                        <span className="block break-words whitespace-pre-wrap">{warning}</span>
+                    </div>
+                </div>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-3">
                 {variations.map((v, index) => {
@@ -105,10 +121,10 @@ export default function VariationsMatrix({
 
                                 <div className="flex items-center justify-between text-xs pt-1">
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-theme-subtle border border-theme text-theme-primary font-medium">
-                                        ⚡ Discount: <strong>{params.discountPercentage || '50% OFF'}</strong>
+                                        ⚡ Discount: <strong>{params.showDiscount && params.discountPercentage ? params.discountPercentage : (params.discountPercentage || 'Off')}</strong>
                                     </span>
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-theme-subtle border border-theme text-theme-primary font-medium">
-                                        ⏳ Timer: <strong>{params.timerMinutes || 11} min</strong>
+                                        ⏳ Timer: <strong>{params.showTimer && params.timerMinutes ? `${params.timerMinutes} min` : (params.timerMinutes ? `${params.timerMinutes} min` : 'Off')}</strong>
                                     </span>
                                 </div>
                             </div>

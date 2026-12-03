@@ -1,5 +1,31 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Field, button, control, quiet } from '../../../Components/Layout';
+import InfoHint from '../../../Components/InfoHint';
+
+const TRACKING_PARAMS = new Set([
+    'aff_id', 'affid', 'aff', 'hop', 'tid', 'sid',
+    'subid', 'subid1', 'subid2', 'subid3', 'subid4', 'subid5',
+    'sub1', 'sub2', 'sub3', 'sub4', 'sub5',
+    'clickid', 'click_id', 'gclid', 'wbraid', 'gbraid',
+    'fbclid', 'msclkid', 'ttclid', 'twclid',
+]);
+
+export function stripAffiliateTrackingParams(url) {
+    try {
+        const parsed = new URL(url);
+        const toDelete = [];
+        parsed.searchParams.forEach((_value, key) => {
+            const lower = key.toLowerCase();
+            if (TRACKING_PARAMS.has(lower) || lower.startsWith('utm_') || /^sub\d+$/i.test(key)) {
+                toDelete.push(key);
+            }
+        });
+        toDelete.forEach((key) => parsed.searchParams.delete(key));
+        return parsed.toString();
+    } catch {
+        return url;
+    }
+}
 
 export default function OfferConfigForm({
     tracks = [],
@@ -10,8 +36,13 @@ export default function OfferConfigForm({
     onGenerate,
     isGenerating,
     error,
+    strategyType = '',
+    screenshotAvailable = false,
 }) {
     const [urlError, setUrlError] = useState('');
+    const [backgroundUrlError, setBackgroundUrlError] = useState('');
+    const backgroundTouchedRef = useRef(false);
+    const isCookiePopup = strategyType === 'cookie_popup';
 
     const [selectedAccountId, setSelectedAccountId] = useState(() => {
         const initialTrack = tracks.find((t) => String(t.id) === String(config.trackId));
@@ -28,6 +59,23 @@ export default function OfferConfigForm({
     const [isFetchingActionTag, setIsFetchingActionTag] = useState(false);
     const [globalTagFeedback, setGlobalTagFeedback] = useState({ message: '', type: '' });
     const [actionTagFeedback, setActionTagFeedback] = useState({ message: '', type: '' });
+
+    useEffect(() => {
+        if (!isCookiePopup) {
+            return;
+        }
+        if (backgroundTouchedRef.current) {
+            return;
+        }
+        const affiliate = (config.affiliateUrl || '').trim();
+        if (!affiliate || !/^https?:\/\/.+/i.test(affiliate)) {
+            return;
+        }
+        const stripped = stripAffiliateTrackingParams(affiliate);
+        if (stripped && stripped !== config.backgroundSourceUrl) {
+            onChangeConfig('backgroundSourceUrl', stripped);
+        }
+    }, [config.affiliateUrl, config.backgroundSourceUrl, isCookiePopup, onChangeConfig]);
 
     const activeAccount = googleAdsAccounts.find((a) => String(a.id) === String(selectedAccountId));
     const availableActions = activeAccount?.conversion_actions || activeAccount?.conversionActions || [];
@@ -187,11 +235,18 @@ export default function OfferConfigForm({
             setUrlError('A valid affiliate destination URL starting with http:// or https:// is required.');
             return;
         }
+        if (isCookiePopup) {
+            const background = (config.backgroundSourceUrl || '').trim();
+            if (background && !/^https?:\/\/.+/i.test(background)) {
+                setBackgroundUrlError('Background source URL must start with http:// or https://');
+                return;
+            }
+        }
         onGenerate();
     }
 
     return (
-        <div className="max-w-3xl mx-auto space-y-6">
+        <div className="max-w-3xl mx-auto space-y-6 overflow-x-hidden">
             <div className="text-center">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accentSubtleColor)] text-theme-accent border border-theme mb-2">
                     Step 2 of 5 &bull; Offer Configuration &amp; Attribution
@@ -219,7 +274,7 @@ export default function OfferConfigForm({
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="rounded-xl border border-theme bg-theme-surface p-6 shadow-sm space-y-5">
+            <form onSubmit={handleSubmit} className="rounded-xl border border-theme bg-theme-surface p-6 shadow-sm space-y-5 overflow-x-hidden">
                 {tracks.length > 0 && (
                     <div className="p-3.5 rounded-lg border border-theme bg-theme-card/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <div className="text-xs">
@@ -287,6 +342,125 @@ export default function OfferConfigForm({
                         Direct merchant destination link (Hotmart, ClickBank, Digistore24, MaxWeb). Bound into all CTAs.
                     </span>
                 </Field>
+
+                {isCookiePopup && (
+                    <div className="space-y-4 rounded-xl border border-theme bg-theme-card/40 p-4">
+                        <div className="block text-sm">
+                            <span className="mb-1 flex items-center gap-1.5 font-medium text-theme-secondary">
+                                Background source URL
+                                <InfoHint label="About the background source URL">
+                                    The producer sales page cloned and shown blurred behind the cookie popup.
+                                    Defaults to the affiliate destination with tracking parameters removed (aff_id, hop, utm_*, clickid, and similar).
+                                </InfoHint>
+                            </span>
+                            <input
+                                type="url"
+                                placeholder="https://example.com/sales-page"
+                                className={control}
+                                value={config.backgroundSourceUrl || ''}
+                                onChange={(e) => {
+                                    backgroundTouchedRef.current = true;
+                                    onChangeConfig('backgroundSourceUrl', e.target.value);
+                                    if (e.target.value && !/^https?:\/\/.+/i.test(e.target.value.trim())) {
+                                        setBackgroundUrlError('Background source URL must start with http:// or https://');
+                                    } else {
+                                        setBackgroundUrlError('');
+                                    }
+                                }}
+                            />
+                            {backgroundUrlError && (
+                                <span className="mt-1 block text-sm text-[var(--dangerColor)]">{backgroundUrlError}</span>
+                            )}
+                        </div>
+
+                        <fieldset className="space-y-2">
+                            <legend className="text-sm font-medium text-theme-secondary inline-flex items-center gap-1.5">
+                                Background mode
+                                <InfoHint label="About background modes">
+                                    Cloned HTML reuses the 1-Click Cloner fetch path and works on XAMPP and Hostinger shared hosting.
+                                    Screenshot mode needs a local Chromium browser and is disabled on shared hosting.
+                                </InfoHint>
+                            </legend>
+                            <label className="flex items-start gap-2 text-sm text-theme-primary cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="backgroundMode"
+                                    value="html"
+                                    checked={(config.backgroundMode || 'html') === 'html'}
+                                    onChange={() => onChangeConfig('backgroundMode', 'html')}
+                                    className="mt-1"
+                                />
+                                <span>Cloned HTML (blurred)</span>
+                            </label>
+                            <label className={`flex items-start gap-2 text-sm ${screenshotAvailable ? 'text-theme-primary cursor-pointer' : 'text-theme-muted'}`}>
+                                <input
+                                    type="radio"
+                                    name="backgroundMode"
+                                    value="screenshot"
+                                    checked={config.backgroundMode === 'screenshot'}
+                                    disabled={!screenshotAvailable}
+                                    onChange={() => onChangeConfig('backgroundMode', 'screenshot')}
+                                    className="mt-1"
+                                />
+                                <span>Screenshot (blurred image)</span>
+                            </label>
+                            {!screenshotAvailable && (
+                                <p role="status" className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md px-2.5 py-1.5">
+                                    Screenshot capture needs Chromium/Playwright and is not available on Hostinger shared hosting. Cloned HTML is used instead.
+                                </p>
+                            )}
+                        </fieldset>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-theme-subtle border border-theme gap-3">
+                                <span className="text-sm font-medium text-theme-primary inline-flex items-center gap-1.5 min-w-0">
+                                    Fake discount
+                                    <InfoHint label="About the fake discount toggle">
+                                        Off by default. When on, the cookie popup can show a promotional percentage. Neutral cookie copy is used while this stays off.
+                                    </InfoHint>
+                                </span>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={Boolean(config.showDiscount)}
+                                    onClick={() => onChangeConfig('showDiscount', !config.showDiscount)}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--accentFocusRing)] ${
+                                        config.showDiscount ? 'bg-[var(--accentColor)]' : 'bg-stone-300 dark:bg-stone-700'
+                                    }`}
+                                >
+                                    <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                                            config.showDiscount ? 'translate-x-5' : 'translate-x-0'
+                                        }`}
+                                    />
+                                </button>
+                            </div>
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-theme-subtle border border-theme gap-3">
+                                <span className="text-sm font-medium text-theme-primary inline-flex items-center gap-1.5 min-w-0">
+                                    Countdown timer
+                                    <InfoHint label="About the countdown timer toggle">
+                                        Off by default. When on, a scarcity countdown is added to the cookie popup.
+                                    </InfoHint>
+                                </span>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={Boolean(config.showTimer)}
+                                    onClick={() => onChangeConfig('showTimer', !config.showTimer)}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--accentFocusRing)] ${
+                                        config.showTimer ? 'bg-[var(--accentColor)]' : 'bg-stone-300 dark:bg-stone-700'
+                                    }`}
+                                >
+                                    <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                                            config.showTimer ? 'translate-x-5' : 'translate-x-0'
+                                        }`}
+                                    />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <div className="space-y-4 pt-1">
                     <div className="border-b border-theme pb-2">
