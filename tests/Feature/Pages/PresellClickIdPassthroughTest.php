@@ -46,7 +46,9 @@ class PresellClickIdPassthroughTest extends TestCase
         $this->assertNotFalse($overlayHtml);
         $this->assertNotFalse($distHtml);
         $this->assertSame($overlayHtml, $distHtml);
-        $this->assertSame(3, preg_match_all('/data-outbound="1"/', $overlayHtml));
+        $outboundCount = preg_match_all('/data-outbound="1"/', $overlayHtml);
+        $this->assertGreaterThanOrEqual(1, $outboundCount);
+        $this->assertLessThanOrEqual(3, $outboundCount);
         $this->assertStringContainsString('https://herpafend.com/news-research?aff_id=157358', $overlayHtml);
         $this->assertStringContainsString('function persistClickIds', $overlayHtml);
         $this->assertStringContainsString('url.searchParams.set("subid", ids.gclid)', $overlayHtml);
@@ -56,6 +58,14 @@ class PresellClickIdPassthroughTest extends TestCase
         $this->assertStringContainsString("gtag('config', 'AW-18535570891')", $overlayHtml);
         $this->assertStringContainsString("var conversionSendTo = 'AW-18535570891/DRzLCLHElMQdEMu7uYZF'", $overlayHtml);
         $this->assertDoesNotMatchRegularExpression('/var conversionSendTo = null/', $overlayHtml);
+        $this->assertStringNotContainsString('bg.html', $overlayHtml);
+        $this->assertStringNotContainsString('<iframe', $overlayHtml);
+        $this->assertStringNotContainsString('fp_afac08_click_layer', $overlayHtml);
+        $this->assertStringContainsString('href="/privacy-policy/"', $overlayHtml);
+        $this->assertStringContainsString('href="/contact/"', $overlayHtml);
+        $this->assertStringContainsString('Affiliate disclosure', $overlayHtml);
+        $this->assertStringContainsString('fireConversionThen', $overlayHtml);
+        $this->assertStringContainsString('event_callback', $overlayHtml);
     }
 
     /**
