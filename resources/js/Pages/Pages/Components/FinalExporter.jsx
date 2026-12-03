@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Field, button, control, quiet } from '../../../Components/Layout';
+import InfoHint from '../../../Components/InfoHint';
+
+function csrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+    if (meta) return meta;
+    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
 
 export default function FinalExporter({
     variation,
@@ -13,10 +21,14 @@ export default function FinalExporter({
     onStartNew,
     onSaveToDb,
     isSaving,
+    saveError = '',
+    editingPage = null,
 }) {
     const [viewMode, setViewMode] = useState('preview'); // 'preview' | 'code'
     const [viewport, setViewport] = useState('desktop'); // 'desktop' | 'mobile'
     const [copied, setCopied] = useState(false);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [inlineImages, setInlineImages] = useState(false);
     const [showSaveModal, setShowSaveModal] = useState(false);
     const [saveForm, setSaveForm] = useState({
         name: `${productName} Presell (${variation.id.toUpperCase()})`,
@@ -26,6 +38,7 @@ export default function FinalExporter({
     const compiledHtml = variation.compiledHtml || '';
     const byteSize = new Blob([compiledHtml]).size;
     const kbSize = (byteSize / 1024).toFixed(1);
+    const isEditing = Boolean(editingPage && editingPage.id);
 
     function handleCopy() {
         if (!compiledHtml) return;
@@ -35,18 +48,46 @@ export default function FinalExporter({
         });
     }
 
-    function handleDownload() {
-        if (!compiledHtml) return;
-        const blob = new Blob([compiledHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safeName = productName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        a.href = url;
-        a.download = `${safeName}-presell-${variation.id}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    async function handleDownload() {
+        setIsDownloading(true);
+        try {
+            const response = await fetch('/pages/export-direct', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/zip, text/html, */*',
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    variation,
+                    html: compiledHtml,
+                    inline_images: inlineImages,
+                }),
+            });
+            if (!response.ok) {
+                throw new Error('Export failed.');
+            }
+            const blob = await response.blob();
+            const disposition = response.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename="?([^"]+)"?/i);
+            const safeName = productName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'presell';
+            const fallback = inlineImages
+                ? `${safeName}-presell-${variation.id}.html`
+                : `${safeName}-presell-${variation.id}.zip`;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = match?.[1] || fallback;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            window.alert(err.message || 'Export failed.');
+        } finally {
+            setIsDownloading(false);
+        }
     }
 
     function handleOpenWindow() {
@@ -60,15 +101,19 @@ export default function FinalExporter({
 
     function handleSaveSubmit(e) {
         e.preventDefault();
-        onSaveToDb({
+        const payload = {
             name: saveForm.name,
             track_id: saveForm.track_id || null,
             page_type: strategyType,
             language: language,
             html: compiledHtml,
             variation: variation,
-        });
-        setShowSaveModal(false);
+            inline_images: inlineImages,
+        };
+        if (isEditing) {
+            payload.page_id = editingPage.id;
+        }
+        onSaveToDb(payload);
     }
 
     return (
@@ -83,7 +128,7 @@ export default function FinalExporter({
                         Compiled Production Presell Page
                     </h2>
                     <p className="text-sm text-theme-secondary mt-1">
-                        Self-contained single-file HTML5 document with inline CSS, attribution-forwarding JavaScript, and zero external dependencies.
+                        Default download is a ZIP of index.html plus image files under assets/. Toggle inline images only if you need a single HTML file.
                     </p>
                 </div>
 
@@ -112,15 +157,16 @@ export default function FinalExporter({
                     <button
                         type="button"
                         onClick={handleDownload}
+                        disabled={isDownloading}
                         className={`${quiet} py-2 px-3 text-xs flex items-center gap-1.5`}
-                        title="Download standalone index.html"
+                        title={inlineImages ? 'Download a single HTML file with inlined images' : 'Download ZIP with index.html and assets/'}
                     >
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" y1="15" x2="12" y2="3" />
                         </svg>
-                        <span>Download HTML</span>
+                        <span>{isDownloading ? 'Preparing…' : inlineImages ? 'Download HTML' : 'Download ZIP'}</span>
                     </button>
 
                     <button
@@ -221,10 +267,24 @@ export default function FinalExporter({
 
                 {/* Quality & Footprint Specs */}
                 <div className="flex items-center gap-3 text-xs text-theme-secondary">
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                        Ultra-Light: <strong>{kbSize} KB</strong>
+                        Preview: <strong>{kbSize} KB</strong>
                     </span>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-theme-primary">
+                        <input
+                            type="checkbox"
+                            className="rounded border-theme"
+                            checked={inlineImages}
+                            onChange={(e) => setInlineImages(e.target.checked)}
+                        />
+                        <span className="inline-flex items-center gap-1">
+                            Inline images (single file)
+                            <InfoHint label="About inlining images">
+                                Off by default. When off, download and Flow Hub save keep images as files under assets/ (or storage/app/public after php artisan storage:link). Turn on only for a legacy single HTML file with data URIs.
+                            </InfoHint>
+                        </span>
+                    </label>
                     <span className="hidden sm:inline text-theme-muted">&bull;</span>
                     <span className="hidden sm:inline">
                         Anti-Footprint: <code className="text-theme-accent">{compiledHtml.match(/fp_[a-z0-9]+_/)?.[0] || 'fp_unique_'}</code>
@@ -326,6 +386,14 @@ export default function FinalExporter({
                         </div>
 
                         <form onSubmit={handleSaveSubmit} className="space-y-4">
+                            <p className="text-sm text-theme-secondary rounded-lg bg-theme-subtle border border-theme p-3">
+                                {isEditing
+                                    ? `Updating existing page: ${editingPage.name} (ID ${editingPage.id}). A new name still overwrites this page.`
+                                    : 'Saving as a new page. Existing saved pages are only overwritten when you explicitly edit one.'}
+                            </p>
+                            {saveError ? (
+                                <p className="text-sm text-red-600 dark:text-red-400">{saveError}</p>
+                            ) : null}
                             <Field label="Page Name">
                                 <input
                                     type="text"
@@ -366,7 +434,7 @@ export default function FinalExporter({
                                     disabled={isSaving}
                                     className={button}
                                 >
-                                    {isSaving ? 'Saving...' : 'Confirm & Save Page'}
+                                    {isSaving ? 'Saving...' : isEditing ? 'Update Existing Page' : 'Confirm & Save Page'}
                                 </button>
                             </div>
                         </form>

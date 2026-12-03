@@ -53,7 +53,7 @@ async function parseJsonResponse(response) {
     }
 }
 
-export default function Index({ pages = [], tracks = [], google_ads_accounts = [], strategies = [], pageTypes = {}, languages = {}, cookiePopupScreenshotAvailable = false }) {
+export default function Index({ pages = [], tracks = [], google_ads_accounts = [], strategies = [], pageTypes = {}, languages = {}, cookiePopupScreenshotAvailable = false, currentPage = null }) {
     // Parse URL query parameters if navigated from Watching Products or direct link
     const [prefillCloner, setPrefillCloner] = useState(null);
 
@@ -125,6 +125,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
         backgroundMode: 'html',
         showDiscount: false,
         showTimer: false,
+        matchSalesPageButtonStyle: true,
     });
 
     // Step 3 & 4 State: Generated Variations
@@ -133,6 +134,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
     const [isGenerating, setIsGenerating] = useState(false);
     const [isCompiling, setIsCompiling] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [saveError, setSaveError] = useState('');
     const [generateError, setGenerateError] = useState('');
     const [generationWarning, setGenerationWarning] = useState('');
 
@@ -169,6 +171,7 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                     backgroundMode: config.backgroundMode,
                     showDiscount: Boolean(config.showDiscount),
                     showTimer: Boolean(config.showTimer),
+                    matchSalesPageButtonStyle: config.matchSalesPageButtonStyle !== false,
                 }),
             });
 
@@ -294,17 +297,22 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
     // Step 5 Action: Save Page to Flow Hub Database
     function handleSaveToDb(pageData) {
         setIsSaving(true);
+        setSaveError('');
         router.post('/pages', pageData, {
             preserveScroll: true,
             onSuccess: () => {
                 setIsSaving(false);
                 setActiveTab('saved');
             },
-            onError: () => {
+            onError: (errors) => {
                 setIsSaving(false);
+                const first = errors && typeof errors === 'object' ? Object.values(errors)[0] : null;
+                setSaveError(typeof first === 'string' ? first : 'Save failed. The page was not overwritten.');
             },
         });
     }
+
+    const editingPage = currentPage && currentPage.id ? pages.find((p) => String(p.id) === String(currentPage.id)) || currentPage : null;
 
     // Current active variation object
     const activeVariation = variations.find((v) => v.id === selectedVariationId) || variations[0] || null;
@@ -521,6 +529,8 @@ export default function Index({ pages = [], tracks = [], google_ads_accounts = [
                                 }}
                                 onSaveToDb={handleSaveToDb}
                                 isSaving={isSaving}
+                                saveError={saveError}
+                                editingPage={editingPage}
                             />
                         )}
                     </div>

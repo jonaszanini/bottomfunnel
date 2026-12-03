@@ -20,7 +20,7 @@ class CookiePopupBackgroundService
 
     public const MAX_INLINE_IMAGES = 20;
 
-    /** @var array<string, array{html: string, warning: ?string, mode: string}> */
+    /** @var array<string, array{html: string, warning: ?string, mode: string, ctaStyle: ?array, ctaStyleWarning: ?string}> */
     protected array $requestCache = [];
 
     /** @var array<string, array{html: string, warning: ?string}> */
@@ -33,6 +33,7 @@ class CookiePopupBackgroundService
     public function __construct(
         protected PageCrawlerService $crawler,
         protected HtmlSanitizer $sanitizer,
+        protected CtaStyleDetector $ctaStyles = new CtaStyleDetector,
     ) {}
 
     /**
@@ -48,13 +49,16 @@ class CookiePopupBackgroundService
     /**
      * Fetch, sanitize, and cache a cookie-popup background for this request.
      *
-     * @return array{html: string, warning: ?string, mode: string}
+     * @param  array{inlineImages?: bool, matchButtonStyle?: bool}  $options
+     * @return array{html: string, warning: ?string, mode: string, ctaStyle: ?array, ctaStyleWarning: ?string}
      */
-    public function prepare(string $url, string $mode = 'html'): array
+    public function prepare(string $url, string $mode = 'html', array $options = []): array
     {
         $url = trim($url);
         $mode = $mode === 'screenshot' ? 'screenshot' : 'html';
-        $cacheKey = $mode.'|'.$url;
+        $inlineImages = (bool) ($options['inlineImages'] ?? false);
+        $matchButtonStyle = (bool) ($options['matchButtonStyle'] ?? true);
+        $cacheKey = $mode.'|'.($inlineImages ? 'inline' : 'files').'|'.($matchButtonStyle ? 'match' : 'nomatch').'|'.$url;
 
         if (isset($this->requestCache[$cacheKey])) {
             return $this->requestCache[$cacheKey];
@@ -67,15 +71,35 @@ class CookiePopupBackgroundService
             $warnings[] = 'Screenshot capture is not available on Hostinger shared hosting. Using cloned HTML instead.';
         }
 
-        $fetched = $this->fetchAndSanitize($url);
+        $fetched = $this->fetchAndSanitize($url, $inlineImages);
         if ($fetched['warning'] !== null && $fetched['warning'] !== '') {
             $warnings[] = $fetched['warning'];
+        }
+
+        $ctaStyle = null;
+        $ctaStyleWarning = null;
+        if ($matchButtonStyle && $fetched['html'] !== '') {
+            $ctaStyle = $this->ctaStyles->detect(
+                $fetched['html'],
+                function (string $url): ?string {
+                    $decoded = html_entity_decode($url, ENT_QUOTES | ENT_HTML5);
+                    $binary = $this->fetchBinaryAsset($decoded);
+
+                    return $binary === null ? null : $binary[0];
+                }
+            );
+            if ($ctaStyle === null) {
+                $ctaStyleWarning = 'Could not match the sales page button style. Using the default Accept button style.';
+                $warnings[] = $ctaStyleWarning;
+            }
         }
 
         $prepared = [
             'html' => $fetched['html'],
             'warning' => $warnings === [] ? null : implode(' ', $warnings),
             'mode' => $effectiveMode,
+            'ctaStyle' => $ctaStyle,
+            'ctaStyleWarning' => $ctaStyleWarning,
         ];
 
         $this->requestCache[$cacheKey] = $prepared;
@@ -86,7 +110,7 @@ class CookiePopupBackgroundService
     /**
      * @return array{html: string, warning: ?string}
      */
-    protected function fetchAndSanitize(string $url): array
+    protected function fetchAndSanitize(string $url, bool $inlineImages = false): array
     {
         if ($url === '') {
             return [
@@ -95,8 +119,9 @@ class CookiePopupBackgroundService
             ];
         }
 
-        if (isset($this->fetchCache[$url])) {
-            return $this->fetchCache[$url];
+        $fetchKey = ($inlineImages ? 'inline|' : 'files|').$url;
+        if (isset($this->fetchCache[$fetchKey])) {
+            return $this->fetchCache[$fetchKey];
         }
 
         try {
@@ -116,7 +141,7 @@ class CookiePopupBackgroundService
                 'html' => '',
                 'warning' => $this->friendlyFetchWarning($url, $e),
             ];
-            $this->fetchCache[$url] = $result;
+            $this->fetchCache[$fetchKey] = $result;
 
             return $result;
         }
@@ -128,10 +153,10 @@ class CookiePopupBackgroundService
         $this->inlinedImages = 0;
 
         $result = [
-            'html' => $this->sanitizeAndMakeSelfContained($rawHtml, $finalUrl),
+            'html' => $this->sanitizeAndMakeSelfContained($rawHtml, $finalUrl, $inlineImages),
             'warning' => null,
         ];
-        $this->fetchCache[$url] = $result;
+        $this->fetchCache[$fetchKey] = $result;
 
         return $result;
     }
@@ -155,7 +180,7 @@ class CookiePopupBackgroundService
         return "Could not fetch the background page from {$url}. Using the default template background.";
     }
 
-    protected function sanitizeAndMakeSelfContained(string $html, string $sourceUrl): string
+    protected function sanitizeAndMakeSelfContained(string $html, string $sourceUrl, bool $inlineImages = false): string
     {
         $clean = $this->sanitizer->stripThirdPartyTrackers($html);
 
@@ -170,7 +195,7 @@ class CookiePopupBackgroundService
         $this->stripInteractiveAndUnsafeNodes($dom, $xpath);
         $this->stripEventHandlersAndMetaRefresh($xpath);
         $this->neutralizeAnchors($xpath);
-        $this->absolutizeAndInlineAssets($dom, $xpath, $sourceUrl);
+        $this->absolutizeAndInlineAssets($dom, $xpath, $sourceUrl, $inlineImages);
 
         return $this->extractEmbeddableFragment($dom);
     }
@@ -226,6 +251,9 @@ class CookiePopupBackgroundService
                 }
                 if ($button->hasAttribute('class')) {
                     $span->setAttribute('class', $button->getAttribute('class'));
+                }
+                if ($button->hasAttribute('style')) {
+                    $span->setAttribute('style', $button->getAttribute('style'));
                 }
                 $button->parentNode?->replaceChild($span, $button);
             }
@@ -292,7 +320,7 @@ class CookiePopupBackgroundService
         }
     }
 
-    protected function absolutizeAndInlineAssets(DOMDocument $dom, DOMXPath $xpath, string $sourceUrl): void
+    protected function absolutizeAndInlineAssets(DOMDocument $dom, DOMXPath $xpath, string $sourceUrl, bool $inlineImages = false): void
     {
         $links = $xpath->query('//link[@href]');
         if ($links) {
@@ -402,7 +430,7 @@ class CookiePopupBackgroundService
                 continue;
             }
 
-            $dataUri = $this->maybeInlineImage($absSrc);
+            $dataUri = $inlineImages ? $this->maybeInlineImage($absSrc) : null;
             $el->setAttribute('src', $dataUri ?? $absSrc);
         }
     }

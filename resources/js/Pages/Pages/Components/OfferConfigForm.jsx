@@ -435,6 +435,29 @@ export default function OfferConfigForm({
                                     />
                                 </button>
                             </div>
+                            <div className="flex items-center justify-between p-3 rounded-lg bg-theme-subtle border border-theme gap-3 sm:col-span-2">
+                                <span className="text-sm font-medium text-theme-primary inline-flex items-center gap-1.5 min-w-0">
+                                    Match sales page button style
+                                    <InfoHint label="About matching the sales page button style">
+                                        On by default. Copies the cloned sales page primary CTA look (background, text color, border, radius, font, padding, and shadow) onto the Accept button. Continue stays neutral. If detection fails, the default Accept style is kept and a warning is shown.
+                                    </InfoHint>
+                                </span>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={config.matchSalesPageButtonStyle !== false}
+                                    onClick={() => onChangeConfig('matchSalesPageButtonStyle', config.matchSalesPageButtonStyle === false)}
+                                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--accentFocusRing)] ${
+                                        config.matchSalesPageButtonStyle !== false ? 'bg-[var(--accentColor)]' : 'bg-stone-300 dark:bg-stone-700'
+                                    }`}
+                                >
+                                    <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                                            config.matchSalesPageButtonStyle !== false ? 'translate-x-5' : 'translate-x-0'
+                                        }`}
+                                    />
+                                </button>
+                            </div>
                             <div className="flex items-center justify-between p-3 rounded-lg bg-theme-subtle border border-theme gap-3">
                                 <span className="text-sm font-medium text-theme-primary inline-flex items-center gap-1.5 min-w-0">
                                     Countdown timer

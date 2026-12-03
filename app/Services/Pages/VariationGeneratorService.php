@@ -39,16 +39,25 @@ class VariationGeneratorService
         $backgroundHtml = '';
         $backgroundWarning = null;
         $resolvedBackgroundMode = $backgroundMode;
+        $ctaStyle = null;
+        $matchButtonStyle = array_key_exists('matchSalesPageButtonStyle', $input)
+            ? (bool) $input['matchSalesPageButtonStyle']
+            : true;
+        $inlineImages = (bool) ($input['inlineImages'] ?? false);
 
         if ($strategyType === 'cookie_popup') {
             if ($backgroundSourceUrl === '') {
                 $backgroundSourceUrl = OfferUrl::stripAffiliateTracking($affiliateUrl);
             }
 
-            $prepared = $this->backgrounds->prepare($backgroundSourceUrl, $backgroundMode);
+            $prepared = $this->backgrounds->prepare($backgroundSourceUrl, $backgroundMode, [
+                'inlineImages' => $inlineImages,
+                'matchButtonStyle' => $matchButtonStyle,
+            ]);
             $backgroundHtml = $prepared['html'];
             $backgroundWarning = $prepared['warning'];
             $resolvedBackgroundMode = $prepared['mode'];
+            $ctaStyle = $prepared['ctaStyle'] ?? null;
         }
 
         $variationBlueprints = $this->getBlueprints($strategyType, $productName, $language, $showDiscount, $showTimer);
@@ -74,6 +83,10 @@ class VariationGeneratorService
                 'backgroundMode' => $resolvedBackgroundMode,
                 'backgroundHtml' => $backgroundHtml,
                 'backgroundWarning' => $backgroundWarning,
+                'ctaStyle' => $ctaStyle,
+                'ctaButtonStyle' => is_array($ctaStyle) ? (string) ($ctaStyle['css'] ?? '') : '',
+                'matchSalesPageButtonStyle' => $matchButtonStyle,
+                'inlineImages' => $inlineImages,
             ];
 
             // Compile the initial HTML for this variation

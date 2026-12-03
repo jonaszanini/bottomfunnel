@@ -7,6 +7,7 @@ const __dirname = path.dirname(__filename);
 const SITE_ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(SITE_ROOT, 'dist');
 const PRODUCTS_DIR = path.join(SITE_ROOT, 'content', 'products');
+const OVERLAYS_GO_DIR = path.join(SITE_ROOT, 'static-overlays', 'go');
 
 async function exists(targetPath) {
   try {
@@ -68,6 +69,16 @@ async function main() {
     products.push(JSON.parse(await fs.readFile(path.join(PRODUCTS_DIR, file), 'utf8')));
   }
 
+  const overlaySlugs = new Set();
+  if (await exists(OVERLAYS_GO_DIR)) {
+    const overlayEntries = await fs.readdir(OVERLAYS_GO_DIR, { withFileTypes: true });
+    for (const entry of overlayEntries) {
+      if (entry.isDirectory()) {
+        overlaySlugs.add(entry.name);
+      }
+    }
+  }
+
   const htmlFiles = await collectHtmlFiles(DIST_DIR);
   if (htmlFiles.length === 0) {
     errors.push('No HTML files generated in dist.');
@@ -77,6 +88,11 @@ async function main() {
     const relPath = path.relative(DIST_DIR, filePath).split(path.sep).join('/');
     const html = await fs.readFile(filePath, 'utf8');
     const isGoPage = relPath.startsWith('go/');
+    const goSlug = relPath.match(/^go\/([^/]+)\//)?.[1];
+    const isStaticOverlay = Boolean(goSlug && overlaySlugs.has(goSlug));
+    if (isStaticOverlay && !relPath.endsWith('/index.html')) {
+      continue;
+    }
     const isProductOrComparePage =
       !isGoPage &&
       (/^[^/]+\/(review|best-price|presell)\/index\.html$/.test(relPath) ||
@@ -88,30 +104,48 @@ async function main() {
       errors.push(`${relPath}: missing or empty <title>`);
     }
 
-    if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) {
-      errors.push(`${relPath}: missing meta description`);
+    if (isStaticOverlay) {
+      if (!/<meta\s+name=["']robots["']\s+content=["']noindex,\s*nofollow["']/i.test(html)) {
+        errors.push(`${relPath}: static overlay must include robots noindex,nofollow`);
+      }
+      if (html.includes('t.js') && !html.includes('https://bottomfunnel.app/t.js')) {
+        errors.push(`${relPath}: Flow Hub t.js must point at https://bottomfunnel.app`);
+      }
+      if (html.includes('/t/collect') && !html.includes('https://bottomfunnel.app/t/collect')) {
+        errors.push(`${relPath}: Flow Hub collect URL must point at https://bottomfunnel.app/t/collect`);
+      }
+    } else {
+      if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) {
+        errors.push(`${relPath}: missing meta description`);
+      }
+
+      if (!/<link\s+rel="canonical"\s+href="https:\/\/consumerhealthcompass\.com\/[^"]*"/i.test(html)) {
+        errors.push(`${relPath}: missing canonical link`);
+      }
+
+      // 2. Flow Hub tracking script present on every editorial page
+      if (!html.includes('https://bottomfunnel.app/t.js')) {
+        errors.push(`${relPath}: missing bottomfunnel.app/t.js tracking script`);
+      }
+
+      // 3. Affiliate disclosure present on every editorial page
+      const lowerHtmlForDisclosure = html.toLowerCase();
+      if (
+        !lowerHtmlForDisclosure.includes('affiliate commission') &&
+        !lowerHtmlForDisclosure.includes('affiliate disclosure')
+      ) {
+        errors.push(`${relPath}: missing affiliate disclosure text`);
+      }
     }
 
-    if (!/<link\s+rel="canonical"\s+href="https:\/\/consumerhealthcompass\.com\/[^"]*"/i.test(html)) {
-      errors.push(`${relPath}: missing canonical link`);
-    }
-
-    // 2. Flow Hub tracking script present on every page
-    if (!html.includes('https://bottomfunnel.app/t.js')) {
-      errors.push(`${relPath}: missing bottomfunnel.app/t.js tracking script`);
-    }
-
-    // 3. Affiliate disclosure present on every page
     const lowerHtml = html.toLowerCase();
-    if (!lowerHtml.includes('affiliate commission') && !lowerHtml.includes('affiliate disclosure')) {
-      errors.push(`${relPath}: missing affiliate disclosure text`);
-    }
 
-    // 4. Zero em dashes
+    // 4. Zero em dashes (cloned overlay backgrounds keep vendor copy as-is)
     if (
-      html.includes('\u2014') ||
-      lowerHtml.includes('&mdash;') ||
-      html.includes('&#8212;')
+      !isStaticOverlay &&
+      (html.includes('\u2014') ||
+        lowerHtml.includes('&mdash;') ||
+        html.includes('&#8212;'))
     ) {
       errors.push(`${relPath}: contains forbidden em dash`);
     }

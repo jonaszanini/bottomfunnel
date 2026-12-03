@@ -79,6 +79,11 @@ class PresellCompilerEngine
         $features = $params['features'] ?? [];
         $socialProof = CopyGuard::clean((string) ($params['socialProof'] ?? ''));
         $backgroundHtml = (string) ($variation['backgroundHtml'] ?? '');
+        $backgroundFrameSrc = trim((string) ($variation['backgroundFrameSrc'] ?? ''));
+        $ctaButtonStyle = trim((string) ($variation['ctaButtonStyle'] ?? ''));
+        if ($ctaButtonStyle === '' && is_array($variation['ctaStyle'] ?? null)) {
+            $ctaButtonStyle = trim((string) ($variation['ctaStyle']['css'] ?? ''));
+        }
 
         // SEO metadata
         $seo = $variation['seoMeta'] ?? [];
@@ -101,7 +106,8 @@ class PresellCompilerEngine
             $socialProof,
             $timerMinutes,
             $affiliateUrl,
-            $backgroundHtml
+            $backgroundHtml,
+            $backgroundFrameSrc
         );
 
         // Build Modals and Overlays (Cookie Consent, Exit Intent, Discount Banner)
@@ -120,7 +126,8 @@ class PresellCompilerEngine
             $popupPosition,
             $showDiscount,
             $showTimer,
-            $affiliateUrl
+            $affiliateUrl,
+            $ctaButtonStyle
         );
 
         // Build Inline CSS
@@ -237,14 +244,15 @@ HTML;
         string $socialProof,
         int $timerMinutes,
         string $affiliateUrl = '#',
-        string $backgroundHtml = ''
+        string $backgroundHtml = '',
+        string $backgroundFrameSrc = ''
     ): string {
         switch ($strategy) {
             case 'country_select':
                 return $this->renderCountrySelectBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $lang);
 
             case 'cookie_popup':
-                return $this->renderCookiePopupBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof, $affiliateUrl, $backgroundHtml);
+                return $this->renderCookiePopupBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof, $affiliateUrl, $backgroundHtml, $backgroundFrameSrc);
 
             case 'ai_express':
                 return $this->renderAiExpressBody($p, $productName, $headline, $subheadline, $ctaText, $discount, $features, $socialProof, $timerMinutes);
@@ -441,13 +449,14 @@ HTML;
         array $features,
         string $socialProof,
         string $affiliateUrl = '#',
-        string $backgroundHtml = ''
+        string $backgroundHtml = '',
+        string $backgroundFrameSrc = ''
     ): string {
         $safeAffiliate = e($affiliateUrl);
         $clickLayer = '<a class="'.$p.'click_layer" href="'.$safeAffiliate.'" data-outbound="1" aria-label="Continue"></a>';
 
         if (trim($backgroundHtml) !== '') {
-            return $clickLayer.$this->wrapBlurredBackground($p, $backgroundHtml, true);
+            return $clickLayer.$this->wrapBlurredBackground($p, $backgroundHtml, true, $backgroundFrameSrc);
         }
 
         $featureList = '';
@@ -550,9 +559,28 @@ HTML;
 HTML;
     }
 
-    protected function wrapBlurredBackground(string $p, string $backgroundHtml, bool $isolateVendorCss = false): string
+    /**
+     * Standalone HTML document for the blurred background iframe (`bg.html` in ZIP/file exports).
+     */
+    public function backgroundDocument(string $fragment): string
+    {
+        return $this->backgroundSrcdoc($fragment);
+    }
+
+    protected function wrapBlurredBackground(string $p, string $backgroundHtml, bool $isolateVendorCss = false, string $backgroundFrameSrc = ''): string
     {
         if ($isolateVendorCss) {
+            if ($backgroundFrameSrc !== '') {
+                $src = e($backgroundFrameSrc);
+
+                return <<<HTML
+<div class="{$p}background" aria-hidden="true">
+    <iframe class="{$p}background_frame" src="{$src}" sandbox="" tabindex="-1" title=""></iframe>
+</div>
+<div class="{$p}background_dim" aria-hidden="true"></div>
+HTML;
+            }
+
             $srcdoc = $this->backgroundSrcdoc($backgroundHtml);
             $escaped = htmlspecialchars($srcdoc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -691,7 +719,8 @@ HTML;
         string $popupPosition = 'center',
         bool $showDiscount = false,
         bool $showTimer = false,
-        string $affiliateUrl = '#'
+        string $affiliateUrl = '#',
+        string $ctaButtonStyle = ''
     ): string {
         $overlays = '';
 
@@ -709,6 +738,7 @@ HTML;
                 : 'We use cookies to personalize content and analyze traffic. By continuing, you agree to our use of cookies.');
             $acceptBtn = $ctaText !== '' ? $ctaText : ($lang === 'pt' ? 'Aceitar' : 'Accept');
             $continueBtn = $secondaryCtaText !== '' ? $secondaryCtaText : ($lang === 'pt' ? 'Continuar' : 'Continue');
+            $matchedStyleAttr = $ctaButtonStyle !== '' ? ' style="'.e($ctaButtonStyle).'"' : '';
 
             $discountHtml = '';
             if ($showDiscount && $discount !== '') {
@@ -731,7 +761,7 @@ HTML;
         {$discountHtml}
         {$timerHtml}
         <div class="{$p}modal_actions">
-            <a class="{$p}btn {$p}btn_primary" href="{$safeAffiliate}" data-outbound="1">
+            <a class="{$p}btn {$p}btn_primary" href="{$safeAffiliate}" data-outbound="1"{$matchedStyleAttr}>
                 {$acceptBtn}
             </a>
             <a class="{$p}btn {$p}btn_secondary" href="{$safeAffiliate}" data-outbound="1">
